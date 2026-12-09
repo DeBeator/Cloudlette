@@ -1,4 +1,6 @@
 import { create } from "zustand";
+import { USE_MOCK } from "@/api/config";
+import { useCartStore } from "@/store/useCartStore";
 
 export interface User {
   id: string;
@@ -49,6 +51,9 @@ export const useAuthStore = create<AuthStore>((set) => ({
         isAuthenticated: true,
         isLoading: false,
       });
+      if (!USE_MOCK) {
+        await useCartStore.getState().mergeGuestCart();
+      }
     } catch (err: any) {
       set({ isLoading: false });
       throw err;
@@ -87,6 +92,9 @@ export const useAuthStore = create<AuthStore>((set) => ({
         isAuthenticated: true,
         isLoading: false,
       });
+      if (!USE_MOCK) {
+        await useCartStore.getState().mergeGuestCart();
+      }
     } catch (err: any) {
       set({ isLoading: false });
       throw err;
@@ -107,6 +115,9 @@ export const useAuthStore = create<AuthStore>((set) => ({
         isAuthenticated: false,
         isLoading: false,
       });
+      if (!USE_MOCK) {
+        useCartStore.getState().resetToGuestCart();
+      }
     }
   },
 
@@ -126,6 +137,9 @@ export const useAuthStore = create<AuthStore>((set) => ({
             isAuthenticated: true,
             isLoading: false,
           });
+          if (!USE_MOCK) {
+            await useCartStore.getState().mergeGuestCart();
+          }
           return;
         }
       }
@@ -135,12 +149,18 @@ export const useAuthStore = create<AuthStore>((set) => ({
         isAuthenticated: false,
         isLoading: false,
       });
+      if (!USE_MOCK) {
+        useCartStore.getState().resetToGuestCart();
+      }
     } catch {
       set({
         user: null,
         isAuthenticated: false,
         isLoading: false,
       });
+      if (!USE_MOCK) {
+        useCartStore.getState().resetToGuestCart();
+      }
     }
   },
 }));

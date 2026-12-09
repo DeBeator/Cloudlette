@@ -10,6 +10,7 @@ import {
   Package,
   ShoppingBag,
   BarChart3,
+  Truck,
   LogOut,
   ArrowLeft,
   Menu,
@@ -52,6 +53,12 @@ export default function AdminLayout({
       href: "/admin/stock",
       icon: BarChart3,
       active: pathname.startsWith("/admin/stock"),
+    },
+    {
+      name: "Shipping Zones",
+      href: "/admin/shipping-zones",
+      icon: Truck,
+      active: pathname.startsWith("/admin/shipping-zones"),
     },
   ];
 

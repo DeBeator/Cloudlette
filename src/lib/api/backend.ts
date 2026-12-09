@@ -203,7 +203,8 @@ export async function backendFetch(
 
   const buildHeaders = (token?: string): Headers => {
     const headers = new Headers(customHeaders);
-    if (!headers.has("Content-Type") && rest.body) {
+    const isFormData = typeof FormData !== "undefined" && rest.body instanceof FormData;
+    if (!headers.has("Content-Type") && rest.body && !isFormData) {
       headers.set("Content-Type", "application/json");
     }
     if (token) {

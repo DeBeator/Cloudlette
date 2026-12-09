@@ -64,10 +64,10 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
     );
   }, [product]);
 
-  // Check if product category requires size selection (shoes & tops)
+  // Check if product has size variants
   const hasSizes = useMemo(() => {
     if (!product) return false;
-    return product.category !== "bag" && product.variants.some(
+    return product.variants.some(
       (variant) => variant.isActive !== false && variant.size !== null
     );
   }, [product]);

@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRequireAdmin } from "@/lib/useRequireAdmin";
+import { USE_MOCK } from "@/api/config";
 import { getMockOrders, formatDate, MockOrder } from "@/lib/mock-orders";
 import { formatPrice } from "@/lib/mock-data";
 import { StatusBadge } from "@/components/account/StatusBadge";
@@ -18,8 +19,6 @@ export const dynamic = "force-dynamic";
 // TODO: PUT /api/orders/:id/status
 
 export default function AdminOrdersPage() {
-  // useRequireAdmin(); // TODO: uncomment when backend auth is live
-
   const { showToast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
@@ -56,6 +55,29 @@ export default function AdminOrdersPage() {
     const totalQty = order.items.reduce((acc, i) => acc + i.quantity, 0);
     return `${totalQty} ${totalQty === 1 ? "item" : "items"}`;
   };
+
+  if (!USE_MOCK) {
+    return (
+      <FadeInSection className="space-y-6">
+        <div>
+          <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-gold-hover block">
+            ORDER FULFILLMENT
+          </span>
+          <h1 className="font-heading text-3xl font-normal text-dark">
+            Orders Management
+          </h1>
+        </div>
+        <div className="bg-white rounded-3xl p-8 sm:p-10 border border-blush/60 shadow-xs space-y-3">
+          <h2 className="font-heading text-xl font-bold text-dark">
+            Admin Orders Not Available Yet
+          </h2>
+          <p className="text-xs sm:text-sm text-dark-muted font-light leading-relaxed">
+            The admin orders list endpoint is not available on the backend yet.
+          </p>
+        </div>
+      </FadeInSection>
+    );
+  }
 
   return (
     <FadeInSection className="space-y-6">

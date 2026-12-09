@@ -6,11 +6,12 @@ import Image from "next/image";
 import { useRequireAuth } from "@/lib/withAuth";
 import { getMockOrderById, formatDate, MockOrder } from "@/lib/mock-orders";
 import { USE_MOCK } from "@/api/config";
+import { useOrder } from "@/hooks/useOrder";
 import { formatPrice } from "@/lib/mock-data";
 import { StatusBadge } from "@/components/account/StatusBadge";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, MapPin, Truck, Check, AlertTriangle } from "lucide-react";
+import { ArrowLeft, MapPin, Truck, Check, AlertTriangle, Loader2, ShoppingBag } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -108,8 +109,62 @@ export default function OrderDetailPage(
   const params = use(props.params);
   useRequireAuth();
 
-  // TODO: replace mock data with GET /api/orders/:id
-  const order = USE_MOCK ? getMockOrderById(params.id) : undefined;
+  const { data: liveOrder, loading: liveLoading } = useOrder(USE_MOCK ? undefined : params.id);
+  const mockOrder = USE_MOCK ? getMockOrderById(params.id) : undefined;
+
+  const order = USE_MOCK
+    ? mockOrder
+      ? {
+          id: mockOrder.id,
+          orderNumber: mockOrder.id,
+          date: mockOrder.date,
+          status: mockOrder.status,
+          deliveryType: mockOrder.deliveryType,
+          address: mockOrder.address,
+          subtotal: mockOrder.subtotal,
+          shippingFee: mockOrder.shippingFee,
+          total: mockOrder.total,
+          items: mockOrder.items.map((item) => ({
+            id: item.id,
+            name: item.name,
+            image: item.image,
+            color: item.color,
+            size: item.size,
+            quantity: item.quantity,
+            price: item.price,
+          })),
+        }
+      : undefined
+    : liveOrder
+      ? {
+          id: liveOrder.id,
+          orderNumber: liveOrder.orderNumber || liveOrder.id,
+          date: liveOrder.date,
+          status: liveOrder.status,
+          deliveryType: "delivery" as const,
+          address: liveOrder.address || "",
+          subtotal: liveOrder.subtotal,
+          shippingFee: liveOrder.shippingFee,
+          total: liveOrder.total,
+          items: liveOrder.items.map((item, idx) => ({
+            id: `${item.sku || item.name}-${idx}`,
+            name: item.name,
+            image: "",
+            color: item.color,
+            size: item.size,
+            quantity: item.qty,
+            price: item.unitPrice,
+          })),
+        }
+      : undefined;
+
+  if (!USE_MOCK && liveLoading) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-gold" />
+      </div>
+    );
+  }
 
   if (!order) {
     return (
@@ -179,12 +234,18 @@ export default function OrderDetailPage(
               {order.items.map((item) => (
                 <div key={item.id} className="flex items-center space-x-4">
                   <div className="relative w-16 h-20 bg-cream-light rounded-xl overflow-hidden flex-shrink-0 border border-blush/40">
-                    <Image
-                      src={item.image}
-                      alt={item.name}
-                      fill
-                      className="object-cover"
-                    />
+                    {item.image ? (
+                      <Image
+                        src={item.image}
+                        alt={item.name}
+                        fill
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-dark-muted">
+                        <ShoppingBag className="w-5 h-5 opacity-40" aria-hidden="true" />
+                      </div>
+                    )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-heading text-sm font-semibold text-dark truncate">

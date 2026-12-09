@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatPrice } from "@/lib/format";
 import { USE_MOCK } from "@/api/config";
+import { LiveCheckoutForm } from "@/components/checkout/LiveCheckoutForm";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import {
   ShoppingBag,
@@ -986,7 +987,7 @@ export default function CheckoutPage() {
         </div>
       }
     >
-      <CheckoutForm />
+      {USE_MOCK ? <CheckoutForm /> : <LiveCheckoutForm />}
     </Suspense>
   );
 }

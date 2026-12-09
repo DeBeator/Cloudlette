@@ -1,53 +1,75 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRequireAdmin } from "@/lib/useRequireAdmin";
+import { USE_MOCK } from "@/api/config";
 import { useToast } from "@/components/ui/toast";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Plus, Trash2, UploadCloud } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, UploadCloud, Loader2 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
-
-// TODO: POST /api/products
 
 interface VariantInput {
   id: string;
   color: string;
   size: string;
+  price: string;
   stockQty: number;
+  sku: string;
 }
 
-export default function AddProductPage() {
-  // useRequireAdmin(); // TODO: uncomment when backend auth is live
+interface AdminCategoryOption {
+  id: string;
+  name: string;
+}
 
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+export default function AddProductPage() {
   const router = useRouter();
   const { showToast } = useToast();
 
   const [name, setName] = useState("");
-  const [category, setCategory] = useState<"bag" | "shoe" | "top">("bag");
+  const [category, setCategory] = useState<string>("bag");
+  const [categories, setCategories] = useState<AdminCategoryOption[]>([]);
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
   const [isActive, setIsActive] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-  // Dynamic Variants
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [variants, setVariants] = useState<VariantInput[]>([
-    { id: "var-1", color: "Tan Brown", size: "", stockQty: 5 },
+    { id: "var-1", color: "Tan Brown", size: "", price: "", stockQty: 5, sku: "" },
   ]);
 
+  useEffect(() => {
+    if (USE_MOCK) return;
+    fetch("/api/admin/categories")
+      .then((res) => res.json())
+      .then((payload) => {
+        const list = Array.isArray(payload?.data) ? payload.data : [];
+        setCategories(list);
+        if (list.length > 0) {
+          setCategory(list[0].id);
+        }
+      })
+      .catch(() => null);
+  }, []);
+
   const handleAddVariant = () => {
-    const nextId = `var-${variants.length + 1}`;
+    const nextId = `var-${Date.now()}-${variants.length + 1}`;
     setVariants((prev) => [
       ...prev,
-      { id: nextId, color: "", size: category === "bag" ? "" : "M", stockQty: 5 },
+      { id: nextId, color: "", size: "", price: price || "", stockQty: 5, sku: "" },
     ]);
   };
 
   const handleRemoveVariant = (id: string) => {
-    if (variants.length <= 1) {
+    if (USE_MOCK && variants.length <= 1) {
       showToast("Validation Warning", "At least one product variant is required.");
       return;
     }
@@ -64,7 +86,25 @@ export default function AddProductPage() {
     );
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    const valid: File[] = [];
+    for (const file of files) {
+      if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+        showToast("Invalid File Type", `${file.name} must be JPEG, PNG, or WebP.`);
+        continue;
+      }
+      if (file.size > MAX_IMAGE_BYTES) {
+        showToast("File Too Large", `${file.name} exceeds the 5 MB limit.`);
+        continue;
+      }
+      valid.push(file);
+    }
+    setSelectedFiles((prev) => [...prev, ...valid]);
+    e.target.value = "";
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!name.trim() || !price) {
@@ -72,18 +112,96 @@ export default function AddProductPage() {
       return;
     }
 
-    // TODO: POST /api/products
-    showToast(
-      "Preview form submitted",
-      "No product was created. Persistence requires the administrative API."
-    );
+    if (USE_MOCK) {
+      showToast(
+        "Preview form submitted",
+        "No product was created. Persistence requires the administrative API."
+      );
+      router.push("/admin/products");
+      return;
+    }
 
-    router.push("/admin/products");
+    setSaving(true);
+    try {
+      const createRes = await fetch("/api/admin/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          categoryId: category,
+          name: name.trim(),
+          description: description.trim(),
+          price: Number(price),
+        }),
+      });
+      const createData = await createRes.json();
+      if (!createRes.ok) {
+        throw new Error(createData?.error || "Failed to create product");
+      }
+
+      const created = createData?.data;
+      // ASSUMED: POST /api/Product returns either the product id string or an object with id/productId.
+      const productId =
+        typeof created === "string"
+          ? created
+          : created?.id || created?.productId || "";
+
+      if (productId) {
+        for (const v of variants) {
+          if (!v.color.trim()) continue;
+          const varRes = await fetch("/api/admin/variants", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              productId,
+              size: v.size.trim() || null,
+              color: v.color.trim(),
+              price: Number(v.price || price),
+              stock: Number(v.stockQty),
+              sku: v.sku.trim() || `CLD-${Date.now().toString().slice(-4)}`,
+            }),
+          });
+          if (!varRes.ok) {
+            const varErr = await varRes.json().catch(() => null);
+            showToast(
+              "Variant Warning",
+              varErr?.error || "A variant could not be saved."
+            );
+          }
+        }
+
+        for (let i = 0; i < selectedFiles.length; i++) {
+          const formData = new FormData();
+          formData.append("file", selectedFiles[i]);
+          formData.append("isPrimary", String(i === 0));
+          formData.append("displayOrder", String(i));
+          const imgRes = await fetch(`/api/admin/products/${productId}/images`, {
+            method: "POST",
+            body: formData,
+          });
+          if (!imgRes.ok) {
+            const imgErr = await imgRes.json().catch(() => null);
+            showToast(
+              "Image Upload Warning",
+              imgErr?.error || `Failed to upload ${selectedFiles[i].name}`
+            );
+          }
+        }
+      }
+
+      showToast("Product Created", `"${name.trim()}" has been created.`);
+      router.push("/admin/products");
+    } catch (err: unknown) {
+      showToast(
+        "Create Failed",
+        err instanceof Error ? err.message : "Unable to create product"
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <FadeInSection className="max-w-4xl mx-auto space-y-6">
-      {/* Back Link */}
       <div>
         <Link
           href="/admin/products"
@@ -94,7 +212,6 @@ export default function AddProductPage() {
         </Link>
       </div>
 
-      {/* Header */}
       <div>
         <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-gold-hover block">
           NEW CATALOG ITEM
@@ -104,12 +221,9 @@ export default function AddProductPage() {
         </h1>
       </div>
 
-      {/* Form Container */}
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-blush/60 shadow-xs">
         <form onSubmit={handleSubmit} className="space-y-6">
-          {/* General Info */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Product Name */}
             <div className="space-y-1.5 md:col-span-2">
               <label className="text-xs font-semibold uppercase tracking-wider text-dark block">
                 Product Name *
@@ -124,25 +238,33 @@ export default function AddProductPage() {
               />
             </div>
 
-            {/* Category */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold uppercase tracking-wider text-dark block">
                 Category *
               </label>
               <select
                 value={category}
-                onChange={(e) =>
-                  setCategory(e.target.value as "bag" | "shoe" | "top")
-                }
+                onChange={(e) => setCategory(e.target.value)}
                 className="w-full bg-white border border-blush/60 rounded-xl px-4 py-3 text-sm text-dark font-medium focus:outline-none focus:border-gold cursor-pointer"
               >
-                <option value="bag">Bag</option>
-                <option value="shoe">Shoe</option>
-                <option value="top">Top</option>
+                {USE_MOCK ? (
+                  <>
+                    <option value="bag">Bag</option>
+                    <option value="shoe">Shoe</option>
+                    <option value="top">Top</option>
+                  </>
+                ) : categories.length > 0 ? (
+                  categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))
+                ) : (
+                  <option value="">Loading categories...</option>
+                )}
               </select>
             </div>
 
-            {/* Price */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold uppercase tracking-wider text-dark block">
                 Price (₦) *
@@ -163,7 +285,6 @@ export default function AddProductPage() {
               </div>
             </div>
 
-            {/* Description */}
             <div className="space-y-1.5 md:col-span-2">
               <label className="text-xs font-semibold uppercase tracking-wider text-dark block">
                 Description
@@ -177,60 +298,89 @@ export default function AddProductPage() {
               />
             </div>
 
-            {/* Status Toggle */}
-            <div className="space-y-1.5 md:col-span-2">
-              <label className="text-xs font-semibold uppercase tracking-wider text-dark block">
-                Catalog Status
-              </label>
-              <div className="flex items-center space-x-3">
-                <button
-                  type="button"
-                  onClick={() => setIsActive(true)}
-                  className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
-                    isActive
-                      ? "bg-gold text-dark shadow-xs"
-                      : "bg-cream-light text-dark-muted border border-blush/60"
-                  }`}
-                >
-                  Active
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsActive(false)}
-                  className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
-                    !isActive
-                      ? "bg-neutral-800 text-white shadow-xs"
-                      : "bg-cream-light text-dark-muted border border-blush/60"
-                  }`}
-                >
-                  Inactive
-                </button>
+            {USE_MOCK && (
+              <div className="space-y-1.5 md:col-span-2">
+                <label className="text-xs font-semibold uppercase tracking-wider text-dark block">
+                  Catalog Status
+                </label>
+                <div className="flex items-center space-x-3">
+                  <button
+                    type="button"
+                    onClick={() => setIsActive(true)}
+                    className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
+                      isActive
+                        ? "bg-gold text-dark shadow-xs"
+                        : "bg-cream-light text-dark-muted border border-blush/60"
+                    }`}
+                  >
+                    Active
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsActive(false)}
+                    className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
+                      !isActive
+                        ? "bg-neutral-800 text-white shadow-xs"
+                        : "bg-cream-light text-dark-muted border border-blush/60"
+                    }`}
+                  >
+                    Inactive
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
-          {/* Image Upload Area Stub */}
-          {/* TODO: wire POST /admin/products/:id/images to Oracle Object Storage */}
-          <div className="space-y-2 border-t border-blush/40 pt-6">
+          <div className="space-y-3 border-t border-blush/40 pt-6">
             <label className="text-xs font-semibold uppercase tracking-wider text-dark block">
               Product Photography
             </label>
-            <div className="border-2 border-dashed border-blush rounded-3xl p-8 text-center bg-cream-light/30 hover:bg-cream-light/60 transition-colors cursor-pointer space-y-3">
+            <label className="block border-2 border-dashed border-blush rounded-3xl p-8 text-center bg-cream-light/30 hover:bg-cream-light/60 transition-colors cursor-pointer space-y-3">
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                onChange={handleFileSelect}
+                className="hidden"
+              />
               <div className="w-12 h-12 rounded-full bg-cream border border-blush/60 flex items-center justify-center mx-auto text-gold">
                 <UploadCloud className="h-6 w-6" />
               </div>
               <div className="space-y-1">
                 <p className="text-xs font-semibold text-dark">
-                  Drag and drop product images here, or browse
+                  Click to browse product images (first image becomes primary)
                 </p>
                 <p className="text-[11px] text-dark-muted font-light">
-                  PNG, JPG, or WEBP up to 5MB (Oracle Object Storage integration ready)
+                  JPEG, PNG, or WEBP up to 5MB each
                 </p>
               </div>
-            </div>
+            </label>
+            {selectedFiles.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {selectedFiles.map((f, idx) => (
+                  <div
+                    key={`${f.name}-${idx}`}
+                    className="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-cream border border-blush/60 text-xs"
+                  >
+                    <span>
+                      {idx === 0 ? "★ " : ""}
+                      {f.name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedFiles((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="text-rose-600 font-bold"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Dynamic Variants Section */}
           <div className="space-y-4 border-t border-blush/40 pt-6">
             <div className="flex items-center justify-between">
               <div>
@@ -238,7 +388,7 @@ export default function AddProductPage() {
                   Product Variants
                 </h3>
                 <p className="text-xs text-dark-muted font-light">
-                  Manage colors, sizes, and stock inventory count
+                  Manage colors, sizes, pricing, SKU, and stock inventory count
                 </p>
               </div>
               <Button
@@ -253,7 +403,6 @@ export default function AddProductPage() {
               </Button>
             </div>
 
-            {/* Variant Rows List */}
             <div className="space-y-3">
               {variants.map((v, index) => (
                 <div
@@ -263,58 +412,59 @@ export default function AddProductPage() {
                   <div className="sm:col-span-1 text-xs font-bold text-dark-muted">
                     #{index + 1}
                   </div>
-
-                  {/* Color */}
-                  <div className="sm:col-span-4">
+                  <div className="sm:col-span-3">
                     <Input
                       type="text"
                       placeholder="Color (e.g. Tan Brown)"
                       value={v.color}
-                      onChange={(e) =>
-                        handleVariantChange(v.id, "color", e.target.value)
-                      }
+                      onChange={(e) => handleVariantChange(v.id, "color", e.target.value)}
                       className="bg-white border-blush/60 text-xs py-2"
                     />
                   </div>
-
-                  {/* Size (Hidden for Bags) */}
-                  {category !== "bag" ? (
-                    <div className="sm:col-span-3">
-                      <Input
-                        type="text"
-                        placeholder="Size (e.g. 38, S, M)"
-                        value={v.size}
-                        onChange={(e) =>
-                          handleVariantChange(v.id, "size", e.target.value)
-                        }
-                        className="bg-white border-blush/60 text-xs py-2"
-                      />
-                    </div>
-                  ) : (
-                    <div className="sm:col-span-3 text-[11px] text-dark-muted italic px-2">
-                      N/A (Bags)
-                    </div>
-                  )}
-
-                  {/* Stock Qty */}
-                  <div className="sm:col-span-3">
+                  <div className="sm:col-span-2">
+                    <Input
+                      type="text"
+                      placeholder="Size (optional)"
+                      value={v.size}
+                      onChange={(e) => handleVariantChange(v.id, "size", e.target.value)}
+                      className="bg-white border-blush/60 text-xs py-2"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
                     <Input
                       type="number"
                       min="0"
-                      placeholder="Stock Qty"
+                      placeholder="Price"
+                      value={v.price}
+                      onChange={(e) => handleVariantChange(v.id, "price", e.target.value)}
+                      className="bg-white border-blush/60 text-xs py-2 font-mono"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <Input
+                      type="number"
+                      min="0"
+                      placeholder="Stock"
                       value={v.stockQty}
                       onChange={(e) =>
                         handleVariantChange(
                           v.id,
                           "stockQty",
-                          parseInt(e.target.value) || 0
+                          parseInt(e.target.value, 10) || 0
                         )
                       }
                       className="bg-white border-blush/60 text-xs py-2 font-mono"
                     />
                   </div>
-
-                  {/* Remove Button */}
+                  <div className="sm:col-span-1">
+                    <Input
+                      type="text"
+                      placeholder="SKU"
+                      value={v.sku}
+                      onChange={(e) => handleVariantChange(v.id, "sku", e.target.value)}
+                      className="bg-white border-blush/60 text-xs py-2"
+                    />
+                  </div>
                   <div className="sm:col-span-1 text-right">
                     <button
                       type="button"
@@ -330,7 +480,6 @@ export default function AddProductPage() {
             </div>
           </div>
 
-          {/* Form Actions */}
           <div className="pt-4 flex items-center justify-end space-x-4 border-t border-blush/40">
             <Button
               asChild
@@ -341,9 +490,17 @@ export default function AddProductPage() {
             </Button>
             <Button
               type="submit"
+              disabled={saving}
               className="rounded-full bg-gold hover:bg-gold-hover text-dark font-semibold text-xs uppercase tracking-wider px-8 py-3 shadow-md"
             >
-              Save Product
+              {saving ? (
+                <span className="inline-flex items-center space-x-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Saving...</span>
+                </span>
+              ) : (
+                "Save Product"
+              )}
             </Button>
           </div>
         </form>

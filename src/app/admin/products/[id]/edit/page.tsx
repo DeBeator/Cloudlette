@@ -1,82 +1,157 @@
 "use client";
 
-import { useState, useEffect, use } from "react";
+import { useState, useEffect, use, useCallback } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useRequireAdmin } from "@/lib/useRequireAdmin";
+import { USE_MOCK } from "@/api/config";
 import { getProductById, Product } from "@/lib/mock-data";
 import { useToast } from "@/components/ui/toast";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Plus, Trash2, UploadCloud, AlertTriangle } from "lucide-react";
+import {
+  ArrowLeft,
+  Plus,
+  Trash2,
+  UploadCloud,
+  AlertTriangle,
+  Loader2,
+  Save,
+} from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-// TODO: PUT /api/products/:id
-
 interface VariantInput {
   id: string;
+  isNew?: boolean;
   color: string;
   size: string;
+  price: string;
   stockQty: number;
+  sku: string;
 }
 
-export default function EditProductPage(
-  props: {
-    params: Promise<{ id: string }>;
-  }
-) {
-  const params = use(props.params);
-  // useRequireAdmin(); // TODO: uncomment when backend auth is live
+interface ImageEntry {
+  id: string;
+  url: string;
+  isPrimary: boolean;
+  displayOrder: number;
+}
 
+interface AdminCategoryOption {
+  id: string;
+  name: string;
+}
+
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+
+export default function EditProductPage(props: {
+  params: Promise<{ id: string }>;
+}) {
+  const params = use(props.params);
   const router = useRouter();
   const { showToast } = useToast();
 
+  const [loading, setLoading] = useState(!USE_MOCK);
+  const [savingProduct, setSavingProduct] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deletingProduct, setDeletingProduct] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
+
   const [product, setProduct] = useState<Product | undefined>(undefined);
+  const [categories, setCategories] = useState<AdminCategoryOption[]>([]);
   const [name, setName] = useState("");
-  const [category, setCategory] = useState<"bag" | "shoe" | "top">("bag");
+  const [categoryId, setCategoryId] = useState<string>("bag");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
   const [isActive, setIsActive] = useState(true);
-
-  // Dynamic Variants
   const [variants, setVariants] = useState<VariantInput[]>([]);
+  const [imageEntries, setImageEntries] = useState<ImageEntry[]>([]);
+
+  const loadLiveProduct = useCallback(async () => {
+    if (USE_MOCK) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/admin/products/${params.id}`);
+      const data = await res.json();
+      if (!res.ok || !data?.product) {
+        setProduct(undefined);
+        return;
+      }
+
+      const p = data.product;
+      setProduct(p);
+      setCategories(Array.isArray(data.categories) ? data.categories : []);
+      setName(p.name || "");
+      setCategoryId(p.categoryId || data.categories?.[0]?.id || "");
+      setDescription(p.description || "");
+      setPrice(String(p.price ?? 0));
+      setIsActive(p.isActive !== false);
+      setImageEntries(Array.isArray(p.imageEntries) ? p.imageEntries : []);
+      setVariants(
+        Array.isArray(p.variants)
+          ? p.variants.map((v: { id: string; color: string; size: string | null; price: number; stockQty: number; sku: string }) => ({
+              id: v.id,
+              color: v.color,
+              size: v.size || "",
+              price: String(v.price ?? p.price ?? 0),
+              stockQty: v.stockQty ?? 0,
+              sku: v.sku || "",
+            }))
+          : []
+      );
+    } catch (err: unknown) {
+      showToast(
+        "Load Failed",
+        err instanceof Error ? err.message : "Unable to load product"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [params.id, showToast]);
 
   useEffect(() => {
-    const existing = getProductById(params.id);
-    if (existing) {
-      setProduct(existing);
-      setName(existing.name);
-      setCategory(existing.category as "bag" | "shoe" | "top");
-      setDescription(existing.description);
-      setPrice(existing.price.toString());
-
-      // Pre-fill variants
-      const mapped = existing.variants.map((v, i) => ({
-        id: v.id || `var-${i}`,
-        color: v.color,
-        size: v.size || "",
-        stockQty: v.stockQty ?? 5,
-      }));
-      setVariants(mapped);
-    }
-  }, [params.id]);
-
-  const handleAddVariant = () => {
-    const nextId = `var-${variants.length + 1}`;
-    setVariants((prev) => [
-      ...prev,
-      { id: nextId, color: "", size: category === "bag" ? "" : "M", stockQty: 5 },
-    ]);
-  };
-
-  const handleRemoveVariant = (id: string) => {
-    if (variants.length <= 1) {
-      showToast("Validation Warning", "At least one product variant is required.");
+    if (USE_MOCK) {
+      const existing = getProductById(params.id);
+      if (existing) {
+        setProduct(existing);
+        setName(existing.name);
+        setCategoryId(existing.category);
+        setDescription(existing.description);
+        setPrice(existing.price.toString());
+        setVariants(
+          existing.variants.map((v, i) => ({
+            id: v.id || `var-${i}`,
+            color: v.color,
+            size: v.size || "",
+            price: String(v.price ?? existing.price),
+            stockQty: v.stockQty ?? 5,
+            sku: v.sku || "",
+          }))
+        );
+      }
       return;
     }
-    setVariants((prev) => prev.filter((v) => v.id !== id));
+
+    void loadLiveProduct();
+  }, [params.id, loadLiveProduct]);
+
+  const handleAddVariant = () => {
+    const nextId = `new-${Date.now()}`;
+    setVariants((prev) => [
+      ...prev,
+      {
+        id: nextId,
+        isNew: true,
+        color: "",
+        size: "",
+        price: price || "0",
+        stockQty: 5,
+        sku: "",
+      },
+    ]);
   };
 
   const handleVariantChange = (
@@ -89,7 +164,147 @@ export default function EditProductPage(
     );
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSaveVariant = async (v: VariantInput) => {
+    if (USE_MOCK) return;
+    try {
+      const url = v.isNew
+        ? "/api/admin/variants"
+        : `/api/admin/variants/${v.id}`;
+      const method = v.isNew ? "POST" : "PUT";
+      const body = v.isNew
+        ? {
+            productId: params.id,
+            size: v.size.trim() || null,
+            color: v.color.trim(),
+            price: Number(v.price || price || 0),
+            stock: Number(v.stockQty),
+            sku: v.sku.trim(),
+          }
+        : {
+            id: v.id,
+            size: v.size.trim() || null,
+            color: v.color.trim(),
+            price: Number(v.price || price || 0),
+            stock: Number(v.stockQty),
+            sku: v.sku.trim(),
+          };
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to save variant");
+      }
+      showToast("Variant Saved", `${v.color} variant saved.`);
+      await loadLiveProduct();
+    } catch (err: unknown) {
+      showToast(
+        "Variant Error",
+        err instanceof Error ? err.message : "Unable to save variant"
+      );
+    }
+  };
+
+  const handleRemoveVariant = async (v: VariantInput) => {
+    if (USE_MOCK || v.isNew) {
+      setVariants((prev) => prev.filter((item) => item.id !== v.id));
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/admin/variants/${v.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to delete variant");
+      }
+      showToast("Variant Deleted", `${v.color} variant removed.`);
+      await loadLiveProduct();
+    } catch (err: unknown) {
+      showToast(
+        "Delete Variant Failed",
+        err instanceof Error ? err.message : "Unable to delete variant"
+      );
+    }
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (USE_MOCK) return;
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (files.length === 0) return;
+
+    const valid: File[] = [];
+    for (const file of files) {
+      if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+        showToast("Invalid File Type", `${file.name} must be JPEG, PNG, or WebP.`);
+        continue;
+      }
+      if (file.size > MAX_IMAGE_BYTES) {
+        showToast("File Too Large", `${file.name} exceeds the 5 MB limit.`);
+        continue;
+      }
+      valid.push(file);
+    }
+    if (valid.length === 0) return;
+
+    setUploadingImages(true);
+    try {
+      for (let i = 0; i < valid.length; i++) {
+        const formData = new FormData();
+        formData.append("file", valid[i]);
+        formData.append(
+          "isPrimary",
+          String(imageEntries.length === 0 && i === 0)
+        );
+        formData.append("displayOrder", String(imageEntries.length + i));
+        const res = await fetch(`/api/admin/products/${params.id}/images`, {
+          method: "POST",
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error || `Failed to upload ${valid[i].name}`);
+        }
+      }
+      showToast("Images Uploaded", "Product images updated.");
+      await loadLiveProduct();
+    } catch (err: unknown) {
+      showToast(
+        "Upload Failed",
+        err instanceof Error ? err.message : "Unable to upload image"
+      );
+    } finally {
+      setUploadingImages(false);
+    }
+  };
+
+  const handleDeleteImage = async (imageId: string) => {
+    if (USE_MOCK) return;
+    try {
+      const res = await fetch(
+        `/api/admin/products/${params.id}/images/${imageId}`,
+        { method: "DELETE" }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to delete image");
+      }
+      showToast("Image Deleted", "Product image removed.");
+      await loadLiveProduct();
+    } catch (err: unknown) {
+      showToast(
+        "Delete Failed",
+        err instanceof Error ? err.message : "Unable to delete image"
+      );
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!name.trim() || !price) {
@@ -97,14 +312,74 @@ export default function EditProductPage(
       return;
     }
 
-    // TODO: PUT /api/products/:id
-    showToast(
-      "Preview changes only",
-      "Product changes are not persisted until the administrative API is connected."
-    );
+    if (USE_MOCK) {
+      showToast(
+        "Preview changes only",
+        "Product changes are not persisted until the administrative API is connected."
+      );
+      router.push("/admin/products");
+      return;
+    }
 
-    router.push("/admin/products");
+    setSavingProduct(true);
+    try {
+      const res = await fetch(`/api/admin/products/${params.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: params.id,
+          categoryId,
+          name: name.trim(),
+          description: description.trim(),
+          price: Number(price),
+          isActive,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to update product");
+      }
+      showToast("Product Updated", `"${name.trim()}" saved.`);
+      await loadLiveProduct();
+    } catch (err: unknown) {
+      showToast(
+        "Update Failed",
+        err instanceof Error ? err.message : "Unable to update product"
+      );
+    } finally {
+      setSavingProduct(false);
+    }
   };
+
+  const handleDeleteProduct = async () => {
+    if (USE_MOCK) return;
+    setDeletingProduct(true);
+    try {
+      const res = await fetch(`/api/admin/products/${params.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to delete product");
+      }
+      showToast("Product Deleted", `"${name}" has been deleted.`);
+      router.push("/admin/products");
+    } catch (err: unknown) {
+      showToast(
+        "Delete Failed",
+        err instanceof Error ? err.message : "Unable to delete product"
+      );
+      setDeletingProduct(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-[50vh] flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-gold" />
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -128,7 +403,6 @@ export default function EditProductPage(
 
   return (
     <FadeInSection className="max-w-4xl mx-auto space-y-6">
-      {/* Back Link */}
       <div>
         <Link
           href="/admin/products"
@@ -139,22 +413,60 @@ export default function EditProductPage(
         </Link>
       </div>
 
-      {/* Header */}
-      <div>
-        <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-gold-hover block">
-          EDIT ITEM #{product.id}
-        </span>
-        <h1 className="font-heading text-3xl font-normal text-dark">
-          Edit Product
-        </h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-gold-hover block">
+            EDIT ITEM #{product.id}
+          </span>
+          <h1 className="font-heading text-3xl font-normal text-dark">
+            Edit Product
+          </h1>
+        </div>
+
+        {!USE_MOCK && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setConfirmDeleteOpen(true)}
+            className="rounded-full border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold px-4"
+          >
+            <Trash2 className="w-3.5 h-3.5 mr-1.5" />
+            Delete Product
+          </Button>
+        )}
       </div>
 
-      {/* Form Container */}
-      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-blush/60 shadow-xs">
+      {confirmDeleteOpen && (
+        <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+          <p className="text-xs font-medium text-rose-900">
+            Delete &ldquo;{name}&rdquo;? This cannot be undone.
+          </p>
+          <div className="flex items-center space-x-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setConfirmDeleteOpen(false)}
+              className="rounded-full text-xs"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={deletingProduct}
+              onClick={handleDeleteProduct}
+              className="rounded-full bg-rose-600 text-white hover:bg-rose-700 text-xs"
+            >
+              {deletingProduct ? "Deleting..." : "Confirm Delete"}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className="bg-white rounded-3xl p-6 sm:p-8 border border-blush/60 shadow-xs space-y-8">
         <form onSubmit={handleSubmit} className="space-y-6">
-          {/* General Info */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Product Name */}
             <div className="space-y-1.5 md:col-span-2">
               <label className="text-xs font-semibold uppercase tracking-wider text-dark block">
                 Product Name *
@@ -168,25 +480,31 @@ export default function EditProductPage(
               />
             </div>
 
-            {/* Category */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold uppercase tracking-wider text-dark block">
                 Category *
               </label>
               <select
-                value={category}
-                onChange={(e) =>
-                  setCategory(e.target.value as "bag" | "shoe" | "top")
-                }
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
                 className="w-full bg-white border border-blush/60 rounded-xl px-4 py-3 text-sm text-dark font-medium focus:outline-none focus:border-gold cursor-pointer"
               >
-                <option value="bag">Bag</option>
-                <option value="shoe">Shoe</option>
-                <option value="top">Top</option>
+                {USE_MOCK ? (
+                  <>
+                    <option value="bag">Bag</option>
+                    <option value="shoe">Shoe</option>
+                    <option value="top">Top</option>
+                  </>
+                ) : (
+                  categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
 
-            {/* Price */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold uppercase tracking-wider text-dark block">
                 Price (₦) *
@@ -206,7 +524,6 @@ export default function EditProductPage(
               </div>
             </div>
 
-            {/* Description */}
             <div className="space-y-1.5 md:col-span-2">
               <label className="text-xs font-semibold uppercase tracking-wider text-dark block">
                 Description
@@ -219,7 +536,6 @@ export default function EditProductPage(
               />
             </div>
 
-            {/* Status Toggle */}
             <div className="space-y-1.5 md:col-span-2">
               <label className="text-xs font-semibold uppercase tracking-wider text-dark block">
                 Catalog Status
@@ -251,118 +567,177 @@ export default function EditProductPage(
             </div>
           </div>
 
-          {/* Image Upload Area Stub */}
-          {/* TODO: wire POST /admin/products/:id/images to Oracle Object Storage */}
-          <div className="space-y-2 border-t border-blush/40 pt-6">
-            <label className="text-xs font-semibold uppercase tracking-wider text-dark block">
-              Product Photography
-            </label>
-            <div className="border-2 border-dashed border-blush rounded-3xl p-8 text-center bg-cream-light/30 hover:bg-cream-light/60 transition-colors cursor-pointer space-y-3">
-              <div className="w-12 h-12 rounded-full bg-cream border border-blush/60 flex items-center justify-center mx-auto text-gold">
-                <UploadCloud className="h-6 w-6" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-semibold text-dark">
-                  Drag and drop updated product images here, or browse
-                </p>
-                <p className="text-[11px] text-dark-muted font-light">
-                  PNG, JPG, or WEBP up to 5MB (Oracle Object Storage integration ready)
-                </p>
-              </div>
+          <div className="flex justify-end">
+            <Button
+              type="submit"
+              disabled={savingProduct}
+              className="rounded-full bg-gold hover:bg-gold-hover text-dark font-semibold text-xs uppercase tracking-wider px-8 py-3 shadow-md"
+            >
+              {savingProduct ? "Saving..." : "Save Product Details"}
+            </Button>
+          </div>
+        </form>
+
+        {/* Product Images */}
+        <div className="space-y-4 border-t border-blush/40 pt-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-heading text-lg font-normal text-dark">
+                Product Photography
+              </h3>
+              <p className="text-xs text-dark-muted font-light">
+                JPEG, PNG, or WEBP up to 5MB each
+              </p>
             </div>
+            {!USE_MOCK && (
+              <label className="inline-flex items-center space-x-2 px-4 py-2 rounded-full border border-gold text-xs font-semibold text-dark cursor-pointer hover:bg-gold/10">
+                <UploadCloud className="w-4 h-4" />
+                <span>{uploadingImages ? "Uploading..." : "Upload Images"}</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple
+                  disabled={uploadingImages}
+                  onChange={handleImageUpload}
+                  className="hidden"
+                />
+              </label>
+            )}
           </div>
 
-          {/* Dynamic Variants Section */}
-          <div className="space-y-4 border-t border-blush/40 pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-heading text-lg font-normal text-dark">
-                  Product Variants
-                </h3>
-                <p className="text-xs text-dark-muted font-light">
-                  Manage colors, sizes, and stock inventory count
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="goldOutline"
-                size="sm"
-                onClick={handleAddVariant}
-                className="rounded-full text-xs font-semibold px-4"
-              >
-                <Plus className="h-3.5 w-3.5 mr-1" />
-                Add Variant
-              </Button>
+          {imageEntries.length > 0 && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              {imageEntries.map((img) => (
+                <div
+                  key={img.id}
+                  className="relative aspect-square rounded-2xl overflow-hidden border border-blush/60 bg-cream-light"
+                >
+                  <Image src={img.url} alt={name} fill className="object-cover" />
+                  {img.isPrimary && (
+                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-gold text-dark text-[10px] font-bold uppercase">
+                      Primary
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteImage(img.id)}
+                    className="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/90 text-rose-600 flex items-center justify-center shadow-sm hover:bg-rose-50"
+                    title="Delete image"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
             </div>
+          )}
+        </div>
 
-            {/* Variant Rows List */}
+        {/* Variants Section */}
+        <div className="space-y-4 border-t border-blush/40 pt-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-heading text-lg font-normal text-dark">
+                Product Variants
+              </h3>
+              <p className="text-xs text-dark-muted font-light">
+                Add, edit, or delete variants for this product
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="goldOutline"
+              size="sm"
+              onClick={handleAddVariant}
+              className="rounded-full text-xs font-semibold px-4"
+            >
+              <Plus className="h-3.5 w-3.5 mr-1" />
+              Add Variant
+            </Button>
+          </div>
+
+          {variants.length === 0 ? (
+            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+              This product has no variants yet. Add at least one variant so customers can purchase it.
+            </div>
+          ) : (
             <div className="space-y-3">
               {variants.map((v, index) => (
                 <div
                   key={v.id}
-                  className="p-4 bg-cream-light/40 border border-blush/50 rounded-2xl grid grid-cols-1 sm:grid-cols-12 gap-3 items-center"
+                  className="p-4 bg-cream-light/40 border border-blush/50 rounded-2xl grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center"
                 >
                   <div className="sm:col-span-1 text-xs font-bold text-dark-muted">
                     #{index + 1}
                   </div>
-
-                  {/* Color */}
-                  <div className="sm:col-span-4">
+                  <div className="sm:col-span-3">
                     <Input
                       type="text"
-                      placeholder="Color (e.g. Tan Brown)"
+                      placeholder="Color"
                       value={v.color}
-                      onChange={(e) =>
-                        handleVariantChange(v.id, "color", e.target.value)
-                      }
+                      onChange={(e) => handleVariantChange(v.id, "color", e.target.value)}
                       className="bg-white border-blush/60 text-xs py-2"
                     />
                   </div>
-
-                  {/* Size (Hidden for Bags) */}
-                  {category !== "bag" ? (
-                    <div className="sm:col-span-3">
-                      <Input
-                        type="text"
-                        placeholder="Size (e.g. 38, S, M)"
-                        value={v.size}
-                        onChange={(e) =>
-                          handleVariantChange(v.id, "size", e.target.value)
-                        }
-                        className="bg-white border-blush/60 text-xs py-2"
-                      />
-                    </div>
-                  ) : (
-                    <div className="sm:col-span-3 text-[11px] text-dark-muted italic px-2">
-                      N/A (Bags)
-                    </div>
-                  )}
-
-                  {/* Stock Qty */}
-                  <div className="sm:col-span-3">
+                  <div className="sm:col-span-2">
+                    <Input
+                      type="text"
+                      placeholder="Size"
+                      value={v.size}
+                      onChange={(e) => handleVariantChange(v.id, "size", e.target.value)}
+                      className="bg-white border-blush/60 text-xs py-2"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
                     <Input
                       type="number"
                       min="0"
-                      placeholder="Stock Qty"
+                      placeholder="Price"
+                      value={v.price}
+                      onChange={(e) => handleVariantChange(v.id, "price", e.target.value)}
+                      className="bg-white border-blush/60 text-xs py-2 font-mono"
+                    />
+                  </div>
+                  <div className="sm:col-span-1">
+                    <Input
+                      type="number"
+                      min="0"
+                      placeholder="Stock"
                       value={v.stockQty}
                       onChange={(e) =>
                         handleVariantChange(
                           v.id,
                           "stockQty",
-                          parseInt(e.target.value) || 0
+                          parseInt(e.target.value, 10) || 0
                         )
                       }
                       className="bg-white border-blush/60 text-xs py-2 font-mono"
                     />
                   </div>
-
-                  {/* Remove Button */}
-                  <div className="sm:col-span-1 text-right">
+                  <div className="sm:col-span-1">
+                    <Input
+                      type="text"
+                      placeholder="SKU"
+                      value={v.sku}
+                      onChange={(e) => handleVariantChange(v.id, "sku", e.target.value)}
+                      className="bg-white border-blush/60 text-xs py-2"
+                    />
+                  </div>
+                  <div className="sm:col-span-2 flex items-center justify-end space-x-1">
+                    {!USE_MOCK && (
+                      <button
+                        type="button"
+                        onClick={() => handleSaveVariant(v)}
+                        className="p-2 text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors"
+                        title="Save variant"
+                      >
+                        <Save className="h-4 w-4" />
+                      </button>
+                    )}
                     <button
                       type="button"
-                      onClick={() => handleRemoveVariant(v.id)}
+                      onClick={() => handleRemoveVariant(v)}
                       className="p-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors"
-                      title="Remove variant"
+                      title="Delete variant"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -370,25 +745,8 @@ export default function EditProductPage(
                 </div>
               ))}
             </div>
-          </div>
-
-          {/* Form Actions */}
-          <div className="pt-4 flex items-center justify-end space-x-4 border-t border-blush/40">
-            <Button
-              asChild
-              variant="outline"
-              className="rounded-full text-xs font-semibold px-6 py-3"
-            >
-              <Link href="/admin/products">Cancel</Link>
-            </Button>
-            <Button
-              type="submit"
-              className="rounded-full bg-gold hover:bg-gold-hover text-dark font-semibold text-xs uppercase tracking-wider px-8 py-3 shadow-md"
-            >
-              Update Product
-            </Button>
-          </div>
-        </form>
+          )}
+        </div>
       </div>
     </FadeInSection>
   );

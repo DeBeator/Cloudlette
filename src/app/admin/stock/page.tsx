@@ -1,23 +1,29 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import Image from "next/image";
-import { useRequireAdmin } from "@/lib/useRequireAdmin";
-import { MOCK_PRODUCTS } from "@/lib/mock-data";
+import { USE_MOCK } from "@/api/config";
+import { MOCK_PRODUCTS, type Product } from "@/lib/mock-data";
 import { getStockStatusInfo, StockItem } from "@/lib/mock-stock";
 import { useToast } from "@/components/ui/toast";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Edit3, X, AlertTriangle } from "lucide-react";
+import { Search, Edit3, X, AlertTriangle, ShoppingBag } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 // TODO: PUT /api/products/variants/:id/stock
 
-function buildStockRows(): StockItem[] {
-  const rows: StockItem[] = [];
-  MOCK_PRODUCTS.forEach((product) => {
+interface LiveStockItem extends StockItem {
+  rawSize: string | null;
+  price: number;
+  sku: string;
+}
+
+function buildRowsFromProducts(products: Product[]): LiveStockItem[] {
+  const rows: LiveStockItem[] = [];
+  products.forEach((product) => {
     product.variants.forEach((v) => {
       rows.push({
         variantId: v.id,
@@ -26,7 +32,10 @@ function buildStockRows(): StockItem[] {
         category: product.category,
         color: v.color,
         size: v.size || (product.category === "bag" ? "N/A" : "Standard"),
-        image: product.images[0],
+        rawSize: v.size,
+        price: v.price,
+        sku: v.sku,
+        image: product.images[0] || "",
         stockQty: v.stockQty,
       });
     });
@@ -35,10 +44,32 @@ function buildStockRows(): StockItem[] {
 }
 
 export default function AdminStockPage() {
-  // useRequireAdmin(); // TODO: uncomment when backend auth is live
-
   const { showToast } = useToast();
-  const [items, setItems] = useState<StockItem[]>(() => buildStockRows());
+  const [items, setItems] = useState<LiveStockItem[]>(() =>
+    USE_MOCK ? buildRowsFromProducts(MOCK_PRODUCTS) : []
+  );
+
+  const loadLiveStock = useCallback(async () => {
+    if (USE_MOCK) return;
+    try {
+      const res = await fetch("/api/admin/products");
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to load inventory");
+      }
+      const products: Product[] = Array.isArray(data.products) ? data.products : [];
+      setItems(buildRowsFromProducts(products));
+    } catch (err: unknown) {
+      showToast(
+        "Load Failed",
+        err instanceof Error ? err.message : "Unable to load stock"
+      );
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    void loadLiveStock();
+  }, [loadLiveStock]);
 
   const updateStockQty = (variantId: string, newQty: number) => {
     setItems((prev) =>
@@ -54,7 +85,7 @@ export default function AdminStockPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
   // Stock edit modal state
-  const [itemToEdit, setItemToEdit] = useState<StockItem | null>(null);
+  const [itemToEdit, setItemToEdit] = useState<LiveStockItem | null>(null);
   const [newQtyInput, setNewQtyInput] = useState<number>(0);
 
   // Filter & default sort by stockQty ascending (low stock first)
@@ -75,15 +106,47 @@ export default function AdminStockPage() {
     return list.sort((a, b) => a.stockQty - b.stockQty);
   }, [items, searchTerm, statusFilter]);
 
-  const handleStockUpdateConfirm = () => {
-    if (itemToEdit) {
+  const handleStockUpdateConfirm = async () => {
+    if (!itemToEdit) return;
+
+    if (USE_MOCK) {
       updateStockQty(itemToEdit.variantId, newQtyInput);
-      // TODO: PUT /api/products/variants/:id/stock
       showToast(
         "Preview stock updated",
         `This browser-only preview sets ${itemToEdit.productName} (${itemToEdit.color}) to ${newQtyInput}; no inventory was saved.`
       );
       setItemToEdit(null);
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/admin/variants/${itemToEdit.variantId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: itemToEdit.variantId,
+          size: itemToEdit.rawSize,
+          color: itemToEdit.color,
+          price: itemToEdit.price,
+          stock: Math.max(0, Number(newQtyInput)),
+          sku: itemToEdit.sku,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to update stock");
+      }
+      showToast(
+        "Stock Updated",
+        `${itemToEdit.productName} (${itemToEdit.color}) stock set to ${newQtyInput}.`
+      );
+      setItemToEdit(null);
+      await loadLiveStock();
+    } catch (err: unknown) {
+      showToast(
+        "Update Failed",
+        err instanceof Error ? err.message : "Unable to update stock"
+      );
     }
   };
 
@@ -153,12 +216,18 @@ export default function AdminStockPage() {
                       {/* Image */}
                       <td className="py-3.5 px-6">
                         <div className="relative w-11 h-14 bg-cream-light rounded-lg overflow-hidden flex-shrink-0 border border-blush/40">
-                          <Image
-                            src={item.image}
-                            alt={item.productName}
-                            fill
-                            className="object-cover"
-                          />
+                          {item.image ? (
+                            <Image
+                              src={item.image}
+                              alt={item.productName}
+                              fill
+                              className="object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-dark-muted">
+                              <ShoppingBag className="w-4 h-4 opacity-40" aria-hidden="true" />
+                            </div>
+                          )}
                         </div>
                       </td>
 
@@ -239,12 +308,18 @@ export default function AdminStockPage() {
               <div key={item.variantId} className="bg-white rounded-3xl p-5 border border-blush/60 shadow-xs space-y-4">
                 <div className="flex items-start space-x-3.5">
                   <div className="relative w-16 h-20 bg-cream-light rounded-xl overflow-hidden flex-shrink-0 border border-blush/40">
-                    <Image
-                      src={item.image}
-                      alt={item.productName}
-                      fill
-                      className="object-cover"
-                    />
+                    {item.image ? (
+                      <Image
+                        src={item.image}
+                        alt={item.productName}
+                        fill
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-dark-muted">
+                        <ShoppingBag className="w-5 h-5 opacity-40" aria-hidden="true" />
+                      </div>
+                    )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">

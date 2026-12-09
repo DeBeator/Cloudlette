@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { USE_MOCK } from "@/api/config";
 
 type AccessState = "checking" | "allowed" | "denied";
 
@@ -23,16 +24,28 @@ export function AdminAccessBoundary({ children }: { children: React.ReactNode })
 
     async function verifyAdminSession() {
       try {
-        const response = await fetch("/api/auth/me", { cache: "no-store" });
-        const payload = (await response.json()) as {
-          user?: { role?: string };
-        };
+        if (USE_MOCK) {
+          const response = await fetch("/api/auth/me", { cache: "no-store" });
+          const payload = (await response.json()) as {
+            user?: { role?: string };
+          };
 
-        if (!active) return;
+          if (!active) return;
 
-        if (response.ok && payload.user?.role === "admin") {
-          setState("allowed");
-          return;
+          if (response.ok && payload.user?.role === "admin") {
+            setState("allowed");
+            return;
+          }
+        } else {
+          const response = await fetch("/api/admin/session", { cache: "no-store" });
+          const payload = (await response.json()) as { isAdmin?: boolean };
+
+          if (!active) return;
+
+          if (response.ok && payload.isAdmin === true) {
+            setState("allowed");
+            return;
+          }
         }
       } catch {
         // Fail closed when the trusted session cannot be verified.

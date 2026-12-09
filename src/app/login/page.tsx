@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get("redirect");
+  const redirect = searchParams.get("redirect") || searchParams.get("next");
 
   const login = useAuthStore((state) => state.login);
 

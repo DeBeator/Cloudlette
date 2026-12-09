@@ -1,0 +1,161 @@
+import { logResponseKeyNames, unwrapEnvelope } from "@/lib/api/backend";
+import type { Order, OrderItem } from "@/types";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function normalizeStatus(raw: unknown): Order["status"] {
+  if (typeof raw !== "string") return "pending";
+  const lower = raw.toLowerCase();
+  if (lower.includes("deliver")) return "delivered";
+  if (lower.includes("ship") || lower.includes("dispatch")) return "shipped";
+  if (lower.includes("confirm") || lower.includes("paid") || lower.includes("process")) {
+    return "confirmed";
+  }
+  if (lower.includes("cancel") || lower.includes("fail")) return "cancelled";
+  return "pending";
+}
+
+// ASSUMED: Backend OrderItem uses productName/name, sku, color, size, unitPrice/price, quantity/qty, totalPrice/lineTotal.
+function mapOrderItem(entry: unknown): OrderItem | null {
+  if (!isRecord(entry)) return null;
+  const qty =
+    typeof entry.quantity === "number"
+      ? entry.quantity
+      : typeof entry.qty === "number"
+        ? entry.qty
+        : 1;
+  const unitPrice =
+    typeof entry.unitPrice === "number"
+      ? entry.unitPrice
+      : typeof entry.price === "number"
+        ? entry.price
+        : 0;
+  const totalPrice =
+    typeof entry.totalPrice === "number"
+      ? entry.totalPrice
+      : typeof entry.lineTotal === "number"
+        ? entry.lineTotal
+        : unitPrice * qty;
+
+  return {
+    name:
+      (typeof entry.productName === "string" && entry.productName) ||
+      (typeof entry.name === "string" && entry.name) ||
+      "Item",
+    sku: (typeof entry.sku === "string" && entry.sku) || "",
+    color: (typeof entry.color === "string" && entry.color) || "",
+    size: typeof entry.size === "string" && entry.size ? entry.size : null,
+    unitPrice,
+    qty,
+    totalPrice,
+  };
+}
+
+// ASSUMED: Backend Order uses id/orderId, orderNumber/reference, createdAt/orderDate/date, status/orderStatus, items/orderItems, subtotal/subTotal, shippingFee, totalAmount/total.
+export function mapBackendOrder(payload: unknown): Order | null {
+  const unwrapped = unwrapEnvelope<unknown>(payload);
+  if (!isRecord(unwrapped)) return null;
+
+  const id =
+    (typeof unwrapped.id === "string" && unwrapped.id) ||
+    (typeof unwrapped.orderId === "string" && unwrapped.orderId) ||
+    "";
+  if (!id) {
+    logResponseKeyNames("Order/map", payload);
+    return null;
+  }
+
+  const rawItems = Array.isArray(unwrapped.items)
+    ? unwrapped.items
+    : Array.isArray(unwrapped.orderItems)
+      ? unwrapped.orderItems
+      : [];
+  const items = rawItems
+    .map(mapOrderItem)
+    .filter((i): i is OrderItem => i !== null);
+
+  const subtotal =
+    typeof unwrapped.subtotal === "number"
+      ? unwrapped.subtotal
+      : typeof unwrapped.subTotal === "number"
+        ? unwrapped.subTotal
+        : 0;
+  const shippingFee =
+    typeof unwrapped.shippingFee === "number" ? unwrapped.shippingFee : 0;
+  const total =
+    typeof unwrapped.totalAmount === "number"
+      ? unwrapped.totalAmount
+      : typeof unwrapped.total === "number"
+        ? unwrapped.total
+        : subtotal + shippingFee;
+
+  const addrObj = isRecord(unwrapped.shippingAddress)
+    ? unwrapped.shippingAddress
+    : isRecord(unwrapped.address)
+      ? unwrapped.address
+      : null;
+
+  const formattedAddress =
+    typeof unwrapped.address === "string"
+      ? unwrapped.address
+      : addrObj
+        ? [addrObj.street, addrObj.city, addrObj.state, addrObj.country]
+            .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+            .join(", ")
+        : undefined;
+
+  return {
+    id,
+    orderNumber:
+      (typeof unwrapped.orderNumber === "string" && unwrapped.orderNumber) ||
+      (typeof unwrapped.reference === "string" && unwrapped.reference) ||
+      id,
+    date:
+      (typeof unwrapped.createdAt === "string" && unwrapped.createdAt) ||
+      (typeof unwrapped.orderDate === "string" && unwrapped.orderDate) ||
+      (typeof unwrapped.date === "string" && unwrapped.date) ||
+      new Date().toISOString(),
+    status: normalizeStatus(unwrapped.status ?? unwrapped.orderStatus),
+    deliveryType: "delivery",
+    address: formattedAddress,
+    customer: {
+      name:
+        (addrObj && typeof addrObj.fullName === "string" && addrObj.fullName) ||
+        (typeof unwrapped.customerName === "string" && unwrapped.customerName) ||
+        "",
+      email:
+        (typeof unwrapped.customerEmail === "string" && unwrapped.customerEmail) ||
+        "",
+      phone:
+        (addrObj && typeof addrObj.phoneNumber === "string" && addrObj.phoneNumber) ||
+        (typeof unwrapped.customerPhone === "string" && unwrapped.customerPhone) ||
+        "",
+    },
+    items,
+    subtotal,
+    shippingFee,
+    total,
+  };
+}
+
+export function mapBackendOrderList(payload: unknown): Order[] {
+  const unwrapped = unwrapEnvelope<unknown>(payload);
+  const rawList = Array.isArray(unwrapped)
+    ? unwrapped
+    : isRecord(unwrapped) && Array.isArray(unwrapped.items)
+      ? unwrapped.items
+      : null;
+
+  if (!rawList) {
+    if (unwrapped !== null) {
+      logResponseKeyNames("Order/GET", payload);
+    }
+    return [];
+  }
+
+  return rawList
+    .map((entry) => mapBackendOrder(entry))
+    .filter((o): o is Order => o !== null);
+}

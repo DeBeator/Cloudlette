@@ -1,44 +1,94 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRequireAdmin } from "@/lib/useRequireAdmin";
+import { USE_MOCK } from "@/api/config";
 import { MOCK_PRODUCTS, formatPrice, Product } from "@/lib/mock-data";
 import { useToast } from "@/components/ui/toast";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Edit2, Trash2, AlertTriangle, X } from "lucide-react";
+import { Plus, Search, Edit2, Trash2, AlertTriangle, X, ShoppingBag } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 // TODO: replace with GET /api/products (admin)
 
-export default function AdminProductsPage() {
-  // useRequireAdmin(); // TODO: uncomment when backend auth is live
+interface AdminProductItem extends Product {
+  isActive?: boolean;
+}
 
+export default function AdminProductsPage() {
   const { showToast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
-  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
+  const [productToDelete, setProductToDelete] = useState<AdminProductItem | null>(null);
+  const [liveProducts, setLiveProducts] = useState<AdminProductItem[]>([]);
+  const [loading, setLoading] = useState(!USE_MOCK);
+
+  const loadProducts = useCallback(async () => {
+    if (USE_MOCK) return;
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/products");
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to load products");
+      }
+      setLiveProducts(Array.isArray(data.products) ? data.products : []);
+    } catch (err: unknown) {
+      showToast(
+        "Load Failed",
+        err instanceof Error ? err.message : "Unable to load products"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    void loadProducts();
+  }, [loadProducts]);
+
+  const allProducts: AdminProductItem[] = USE_MOCK ? MOCK_PRODUCTS : liveProducts;
 
   const filteredProducts = useMemo(() => {
-    return MOCK_PRODUCTS.filter((prod) => {
+    return allProducts.filter((prod) => {
       const matchesSearch = prod.name.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCategory =
         selectedCategory === "all" || prod.category.toLowerCase() === selectedCategory.toLowerCase();
       return matchesSearch && matchesCategory;
     });
-  }, [searchTerm, selectedCategory]);
+  }, [allProducts, searchTerm, selectedCategory]);
 
-  const handleDeleteConfirm = () => {
-    if (productToDelete) {
+  const handleDeleteConfirm = async () => {
+    if (!productToDelete) return;
+    if (USE_MOCK) {
       showToast(
         "Delete Coming Soon",
         `Deleting "${productToDelete.name}" requires backend API integration.`
       );
       setProductToDelete(null);
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/admin/products/${productToDelete.id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to delete product");
+      }
+      showToast("Product Deleted", `"${productToDelete.name}" has been deleted.`);
+      setProductToDelete(null);
+      await loadProducts();
+    } catch (err: unknown) {
+      showToast(
+        "Delete Failed",
+        err instanceof Error ? err.message : "Unable to delete product"
+      );
     }
   };
 
@@ -120,12 +170,18 @@ export default function AdminProductsPage() {
                       <td className="py-3.5 px-6">
                         <div className="flex items-center space-x-3">
                           <div className="relative w-11 h-14 bg-cream-light rounded-lg overflow-hidden flex-shrink-0 border border-blush/40">
-                            <Image
-                              src={product.images[0]}
-                              alt={product.name}
-                              fill
-                              className="object-cover"
-                            />
+                            {product.images[0] ? (
+                              <Image
+                                src={product.images[0]}
+                                alt={product.name}
+                                fill
+                                className="object-cover"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-dark-muted">
+                                <ShoppingBag className="w-4 h-4 opacity-40" aria-hidden="true" />
+                              </div>
+                            )}
                           </div>
                           <div>
                             <p className="font-heading text-sm font-semibold text-dark">
@@ -160,9 +216,15 @@ export default function AdminProductsPage() {
 
                       {/* Status */}
                       <td className="py-3.5 px-4">
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300">
-                          Active
-                        </span>
+                        {product.isActive === false ? (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-rose-800 border border-rose-300">
+                            Inactive
+                          </span>
+                        ) : (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300">
+                            Active
+                          </span>
+                        )}
                       </td>
 
                       {/* Actions */}
@@ -212,18 +274,30 @@ export default function AdminProductsPage() {
             <div key={product.id} className="bg-white rounded-3xl p-5 border border-blush/60 shadow-xs space-y-4">
               <div className="flex items-start space-x-3.5">
                 <div className="relative w-16 h-20 bg-cream-light rounded-xl overflow-hidden flex-shrink-0 border border-blush/40">
-                  <Image
-                    src={product.images[0]}
-                    alt={product.name}
-                    fill
-                    className="object-cover"
-                  />
+                  {product.images[0] ? (
+                    <Image
+                      src={product.images[0]}
+                      alt={product.name}
+                      fill
+                      className="object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-dark-muted">
+                      <ShoppingBag className="w-5 h-5 opacity-40" aria-hidden="true" />
+                    </div>
+                  )}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300">
-                      Active
-                    </span>
+                    {product.isActive === false ? (
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-rose-800 border border-rose-300">
+                        Inactive
+                      </span>
+                    ) : (
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300">
+                        Active
+                      </span>
+                    )}
                     <span className="font-mono text-xs font-bold text-gold-hover">
                       {formatPrice(product.price)}
                     </span>
