@@ -1,12 +1,11 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { FadeInSection } from "@/components/animations/FadeInSection";
-import { USE_MOCK } from "@/api/config";
 import { useCartStore } from "@/store/useCartStore";
 import { formatPrice } from "@/lib/format";
 import {
@@ -14,13 +13,30 @@ import {
   Clock,
   XCircle,
   ShoppingBag,
-  MapPin,
   Loader2,
+  RefreshCw,
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 type VerificationState = "loading" | "success" | "pending" | "failed" | "missing";
+
+const POLL_INTERVAL_MS = 5000;
+const POLL_TIMEOUT_MS = 60000;
+
+function clearSavedCheckoutOrderIds() {
+  if (typeof window === "undefined") return;
+  try {
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const key = sessionStorage.key(i);
+      if (key && key.startsWith("cl_pending_order:")) {
+        sessionStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 function OrderConfirmationContent() {
   const shouldReduceMotion = useReducedMotion();
@@ -31,132 +47,97 @@ function OrderConfirmationContent() {
     searchParams?.get("reference") || searchParams?.get("trxref") || "";
 
   const [state, setState] = useState<VerificationState>(
-    USE_MOCK ? "pending" : reference ? "loading" : "missing"
+    reference ? "loading" : "missing"
   );
   const [orderId, setOrderId] = useState<string | null>(null);
   const [amount, setAmount] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [pollingTimedOut, setPollingTimedOut] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const pollStartedAtRef = useRef<number | null>(null);
+
+  const verifyOnce = useCallback(async (): Promise<VerificationState> => {
+    if (!reference) {
+      setState("missing");
+      return "missing";
+    }
+
+    setChecking(true);
+    try {
+      const res = await fetch(
+        `/api/payment/verify/${encodeURIComponent(reference)}`,
+        { cache: "no-store" }
+      );
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        setState("failed");
+        setMessage(data?.error || "Payment verification failed.");
+        return "failed";
+      }
+
+      const verifiedStatus = data?.status;
+      setOrderId(typeof data?.orderId === "string" ? data.orderId : null);
+      setAmount(typeof data?.amount === "number" ? data.amount : null);
+      setMessage(typeof data?.message === "string" ? data.message : null);
+
+      if (verifiedStatus === "success") {
+        setState("success");
+        setPollingTimedOut(false);
+        clearSavedCheckoutOrderIds();
+        clearCart();
+        return "success";
+      }
+      if (verifiedStatus === "pending") {
+        setState("pending");
+        return "pending";
+      }
+
+      setState("failed");
+      return "failed";
+    } catch {
+      setState("failed");
+      setMessage("Unable to verify payment right now.");
+      return "failed";
+    } finally {
+      setChecking(false);
+    }
+  }, [reference, clearCart]);
 
   useEffect(() => {
-    if (USE_MOCK) return;
     if (!reference) {
       setState("missing");
       return;
     }
 
     let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    pollStartedAtRef.current = Date.now();
+    setPollingTimedOut(false);
     setState("loading");
 
-    fetch(`/api/payment/verify/${encodeURIComponent(reference)}`)
-      .then(async (res) => {
-        const data = await res.json().catch(() => null);
-        if (cancelled) return;
+    const run = async () => {
+      const result = await verifyOnce();
+      if (cancelled || result !== "pending") return;
 
-        if (!res.ok) {
-          setState("failed");
-          setMessage(data?.error || "Payment verification failed.");
-          return;
-        }
+      const elapsed = Date.now() - (pollStartedAtRef.current ?? Date.now());
+      if (elapsed >= POLL_TIMEOUT_MS) {
+        setPollingTimedOut(true);
+        return;
+      }
 
-        const verifiedStatus = data?.status;
-        setOrderId(typeof data?.orderId === "string" ? data.orderId : null);
-        setAmount(typeof data?.amount === "number" ? data.amount : null);
-        setMessage(typeof data?.message === "string" ? data.message : null);
+      timer = setTimeout(() => {
+        if (!cancelled) void run();
+      }, POLL_INTERVAL_MS);
+    };
 
-        if (verifiedStatus === "success") {
-          setState("success");
-          clearCart();
-        } else if (verifiedStatus === "pending") {
-          setState("pending");
-        } else {
-          setState("failed");
-        }
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setState("failed");
-        setMessage("Unable to verify payment right now.");
-      });
+    void run();
 
     return () => {
       cancelled = true;
+      if (timer) clearTimeout(timer);
     };
-  }, [reference, clearCart]);
-
-  if (USE_MOCK) {
-    return (
-      <FadeInSection className="bg-cream/30 min-h-[calc(100vh-140px)] py-12 sm:py-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
-        <div className="max-w-2xl w-full mx-auto text-center space-y-8">
-          <div className="flex justify-center">
-            <motion.div
-              initial={shouldReduceMotion ? { opacity: 0 } : { scale: 0, opacity: 0 }}
-              animate={shouldReduceMotion ? { opacity: 1 } : { scale: 1, opacity: 1 }}
-              transition={{ type: "spring", stiffness: 260, damping: 20, delay: 0.1 }}
-              className="w-20 h-20 rounded-full bg-gold/15 border-2 border-gold/40 flex items-center justify-center text-gold shadow-sm"
-            >
-              <CheckCircle2 className="w-12 h-12 stroke-[2]" />
-            </motion.div>
-          </div>
-
-          <div className="space-y-3">
-            <h1 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-normal text-dark tracking-tight">
-              Order confirmation pending
-            </h1>
-            <p className="text-dark-muted text-xs sm:text-sm font-light leading-relaxed max-w-lg mx-auto">
-              A verified order confirmation will appear here only after the backend creates an order and confirms payment. This page does not treat URL values or browser cart data as proof of an order.
-            </p>
-          </div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.25 }}
-            className="bg-white rounded-3xl p-6 sm:p-8 border border-blush/60 shadow-sm text-left space-y-6"
-          >
-            <div className="flex items-center justify-between border-b border-blush/40 pb-3">
-              <h2 className="font-heading text-xl font-normal text-dark">
-                What happens next
-              </h2>
-              <span className="text-xs font-semibold text-dark-muted">
-                Backend integration pending
-              </span>
-            </div>
-
-            <p className="text-sm leading-relaxed text-dark-muted">
-              Delivery fees vary by location. Lagos delivery is ₦2,000–₦7,000, interstate delivery is ₦5,000–₦7,000, and Berger Park pickup has a ₦1,000 handling fee paid directly to the storekeeper.
-            </p>
-
-            <div className="p-4 bg-cream-light rounded-2xl border border-blush/50 flex items-center space-x-3 text-xs">
-              <MapPin className="h-5 w-5 text-gold flex-shrink-0" />
-              <p className="text-dark-muted font-light">
-                Final delivery and pickup details are confirmed before an order is completed.
-              </p>
-            </div>
-          </motion.div>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-            <Button
-              asChild
-              variant="goldOutline"
-              className="w-full sm:w-auto rounded-full px-8 py-3.5 text-xs uppercase tracking-wider font-semibold"
-            >
-              <Link href="/orders">View My Orders</Link>
-            </Button>
-
-            <Button
-              asChild
-              className="w-full sm:w-auto rounded-full bg-gold hover:bg-gold-hover text-dark px-8 py-3.5 text-xs uppercase tracking-wider font-semibold shadow-md"
-            >
-              <Link href="/shop" className="inline-flex items-center space-x-2">
-                <ShoppingBag className="h-4 w-4" />
-                <span>Continue Shopping</span>
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </FadeInSection>
-    );
-  }
+  }, [reference, verifyOnce]);
 
   return (
     <FadeInSection className="bg-cream/30 min-h-[calc(100vh-140px)] py-12 sm:py-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
@@ -193,7 +174,7 @@ function OrderConfirmationContent() {
               : state === "success"
                 ? "Payment Confirmed"
                 : state === "pending"
-                  ? "Payment Pending"
+                  ? "Pending"
                   : state === "missing"
                     ? "No Payment Reference Found"
                     : "Payment Verification Failed"}
@@ -204,12 +185,37 @@ function OrderConfirmationContent() {
               : state === "success"
                 ? "Thank you for your order. Your payment has been verified and your order is confirmed."
                 : state === "pending"
-                  ? "Your payment is still being processed. You can refresh this page in a moment to check again."
+                  ? pollingTimedOut
+                    ? `We haven't received confirmation yet. If you were charged, contact us with this reference: ${reference}`
+                    : "Your payment is still pending confirmation. Checking again automatically..."
                   : state === "missing"
                     ? "We could not find a payment reference in the URL."
                     : message || "We could not verify this payment. Please contact support if you were debited."}
           </p>
         </div>
+
+        {state === "pending" && (
+          <div>
+            <Button
+              type="button"
+              variant="goldOutline"
+              disabled={checking}
+              onClick={() => {
+                pollStartedAtRef.current = Date.now();
+                setPollingTimedOut(false);
+                void verifyOnce();
+              }}
+              className="rounded-full px-6 py-3 text-xs uppercase tracking-wider font-semibold inline-flex items-center space-x-2"
+            >
+              {checking ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4" />
+              )}
+              <span>{checking ? "Checking..." : "Check again"}</span>
+            </Button>
+          </div>
+        )}
 
         {reference && (
           <div className="bg-white rounded-3xl p-6 sm:p-8 border border-blush/60 shadow-sm text-left space-y-3">

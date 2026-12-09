@@ -48,6 +48,9 @@ export default function WishlistPage() {
                 </h1>
                 <span className="absolute bottom-0 left-0 w-16 h-0.5 bg-gold rounded-full" />
               </div>
+              <p className="text-xs text-dark-muted pt-1">
+                Saved on this device
+              </p>
             </div>
             <p className="text-xs text-dark-muted font-medium">
               {wishlistedProducts.length} {wishlistedProducts.length === 1 ? "item" : "items"}

@@ -4,10 +4,9 @@ import { use } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRequireAuth } from "@/lib/withAuth";
-import { getMockOrderById, formatDate, MockOrder } from "@/lib/mock-orders";
-import { USE_MOCK } from "@/api/config";
+import { formatDate, formatPrice } from "@/lib/format";
 import { useOrder } from "@/hooks/useOrder";
-import { formatPrice } from "@/lib/mock-data";
+import type { Order } from "@/types";
 import { StatusBadge } from "@/components/account/StatusBadge";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import { Button } from "@/components/ui/button";
@@ -16,7 +15,7 @@ import { ArrowLeft, MapPin, Truck, Check, AlertTriangle, Loader2, ShoppingBag } 
 export const dynamic = "force-dynamic";
 
 // 4-Step Visual Order Progress Stepper
-function OrderTimelineStepper({ status }: { status: MockOrder["status"] }) {
+function OrderTimelineStepper({ status }: { status: Order["status"] }) {
   const steps = [
     { key: "placed", label: "Order Placed" },
     { key: "confirmed", label: "Confirmed" },
@@ -24,7 +23,7 @@ function OrderTimelineStepper({ status }: { status: MockOrder["status"] }) {
     { key: "delivered", label: "Delivered" },
   ];
 
-  const getActiveStepIndex = (st: MockOrder["status"]): number => {
+  const getActiveStepIndex = (st: Order["status"]): number => {
     switch (st) {
       case "pending":
         return 0; // Order Placed
@@ -109,60 +108,56 @@ export default function OrderDetailPage(
   const params = use(props.params);
   useRequireAuth();
 
-  const { data: liveOrder, loading: liveLoading } = useOrder(USE_MOCK ? undefined : params.id);
-  const mockOrder = USE_MOCK ? getMockOrderById(params.id) : undefined;
+  const { data: liveOrder, loading: liveLoading, error: liveError } = useOrder(params.id);
 
-  const order = USE_MOCK
-    ? mockOrder
-      ? {
-          id: mockOrder.id,
-          orderNumber: mockOrder.id,
-          date: mockOrder.date,
-          status: mockOrder.status,
-          deliveryType: mockOrder.deliveryType,
-          address: mockOrder.address,
-          subtotal: mockOrder.subtotal,
-          shippingFee: mockOrder.shippingFee,
-          total: mockOrder.total,
-          items: mockOrder.items.map((item) => ({
-            id: item.id,
-            name: item.name,
-            image: item.image,
-            color: item.color,
-            size: item.size,
-            quantity: item.quantity,
-            price: item.price,
-          })),
-        }
-      : undefined
-    : liveOrder
-      ? {
-          id: liveOrder.id,
-          orderNumber: liveOrder.orderNumber || liveOrder.id,
-          date: liveOrder.date,
-          status: liveOrder.status,
-          deliveryType: "delivery" as const,
-          address: liveOrder.address || "",
-          subtotal: liveOrder.subtotal,
-          shippingFee: liveOrder.shippingFee,
-          total: liveOrder.total,
-          items: liveOrder.items.map((item, idx) => ({
-            id: `${item.sku || item.name}-${idx}`,
-            name: item.name,
-            image: "",
-            color: item.color,
-            size: item.size,
-            quantity: item.qty,
-            price: item.unitPrice,
-          })),
-        }
-      : undefined;
+  const order = liveOrder
+    ? {
+        id: liveOrder.id,
+        orderNumber: liveOrder.orderNumber || liveOrder.id,
+        date: liveOrder.date,
+        status: liveOrder.status,
+        deliveryType: liveOrder.deliveryType,
+        address: liveOrder.address || "",
+        subtotal: liveOrder.subtotal,
+        shippingFee: liveOrder.shippingFee,
+        total: liveOrder.total,
+        items: liveOrder.items.map((item, idx) => ({
+          id: `${item.sku || item.name}-${idx}`,
+          name: item.name,
+          image: "",
+          color: item.color,
+          size: item.size,
+          quantity: item.qty,
+          price: item.unitPrice,
+        })),
+      }
+    : undefined;
 
-  if (!USE_MOCK && liveLoading) {
+  if (liveLoading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-gold" />
       </div>
+    );
+  }
+
+  if (liveError) {
+    return (
+      <FadeInSection className="max-w-4xl mx-auto px-4 py-20 text-center">
+        <div className="bg-white rounded-3xl p-10 border border-blush/60 shadow-sm max-w-md mx-auto space-y-4">
+          <AlertTriangle className="h-12 w-12 text-gold mx-auto" />
+          <h1 className="font-heading text-2xl font-normal text-dark">Unable to Load Order</h1>
+          <p className="text-xs text-dark-muted font-light">
+            We&apos;re having trouble loading this. Please try again.
+          </p>
+          <Button asChild variant="goldOutline" className="rounded-full px-6 text-xs uppercase tracking-wider">
+            <Link href="/orders" className="inline-flex items-center space-x-2">
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back to My Orders</span>
+            </Link>
+          </Button>
+        </div>
+      </FadeInSection>
     );
   }
 

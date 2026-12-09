@@ -4,10 +4,12 @@ import { proxyAdminRequest, runWithConcurrency } from "@/lib/api/admin-proxy";
 import {
   backendFetch,
   extractBackendError,
+  readJsonBody,
   safeParseJson,
   setAuthCookies,
   unwrapEnvelope,
 } from "@/lib/api/backend";
+import { validateBoundedText, validatePrice } from "@/lib/validation";
 import {
   deriveProductSlugs,
   mapBackendProduct,
@@ -104,16 +106,54 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const body = await request.json();
-  const payload = {
-    categoryId: body?.categoryId,
-    name: String(body?.name ?? "").trim(),
-    description: String(body?.description ?? "").trim(),
-    price: Number(body?.price ?? 0),
-  };
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) return parsed.response;
 
-  return proxyAdminRequest("/api/Product", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
+  const body =
+    typeof parsed.data === "object" && parsed.data !== null
+      ? (parsed.data as Record<string, unknown>)
+      : {};
+
+  const nameRes = validateBoundedText(body.name, "Product name", 1, 120);
+  if (!nameRes.ok) {
+    return NextResponse.json(
+      { error: nameRes.error, fieldErrors: { name: nameRes.error } },
+      { status: 400 }
+    );
+  }
+  const descRes = validateBoundedText(body.description ?? "", "Description", 0, 2000);
+  if (!descRes.ok) {
+    return NextResponse.json(
+      { error: descRes.error, fieldErrors: { description: descRes.error } },
+      { status: 400 }
+    );
+  }
+  const priceRes = validatePrice(body.price);
+  if (!priceRes.ok) {
+    return NextResponse.json(
+      { error: priceRes.error, fieldErrors: { price: priceRes.error } },
+      { status: 400 }
+    );
+  }
+  const categoryId = typeof body.categoryId === "string" ? body.categoryId.trim() : "";
+  if (!categoryId) {
+    return NextResponse.json(
+      { error: "Category is required.", fieldErrors: { categoryId: "Category is required." } },
+      { status: 400 }
+    );
+  }
+
+  return proxyAdminRequest(
+    "/api/Product",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        categoryId,
+        name: nameRes.value,
+        description: descRes.value,
+        price: priceRes.value,
+      }),
+    },
+    request
+  );
 }

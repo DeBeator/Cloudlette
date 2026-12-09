@@ -105,7 +105,11 @@ export default function TrackOrderPage() {
                 <span>Order Tracking Notice</span>
               </div>
               <p className="text-xs text-dark/80 leading-relaxed font-normal">
-                Order tracking is not available yet. This submission does not verify an order, delivery, or payment status.
+                Not available yet. Logged-in customers can check order status directly in{" "}
+                <Link href="/orders" className="font-semibold underline text-dark hover:text-gold">
+                  My Orders
+                </Link>
+                .
               </p>
             </div>
           )}

@@ -1,16 +1,26 @@
 import { NextResponse } from "next/server";
 import {
+  BackendConfigError,
   backendFetch,
   clearAuthCookies,
   extractBackendError,
+  readJsonBody,
   safeParseJson,
+  verifyOrigin,
 } from "@/lib/api/backend";
 import { fetchServerCartResponse } from "@/lib/api/cart-server";
+import { validateCartQuantity } from "@/lib/validation";
 
 export async function GET() {
   try {
     return await fetchServerCartResponse();
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof BackendConfigError) {
+      return NextResponse.json(
+        { error: "Service is temporarily unavailable." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(
       { error: "Unable to load cart from server" },
       { status: 503 }
@@ -19,23 +29,43 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const originError = verifyOrigin(request);
+  if (originError) return originError;
+
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+
+  const body =
+    typeof parsed.data === "object" && parsed.data !== null
+      ? (parsed.data as Record<string, unknown>)
+      : {};
+  const productVariantId =
+    typeof body.productVariantId === "string"
+      ? body.productVariantId.trim()
+      : typeof body.variantId === "string"
+        ? body.variantId.trim()
+        : "";
+  const qtyRes = validateCartQuantity(body.quantity ?? body.qty ?? 1);
+
+  if (!productVariantId) {
+    return NextResponse.json(
+      { error: "Valid productVariantId is required", fieldErrors: { productVariantId: "Valid productVariantId is required" } },
+      { status: 400 }
+    );
+  }
+  if (!qtyRes.ok) {
+    return NextResponse.json(
+      { error: qtyRes.error, fieldErrors: { quantity: qtyRes.error } },
+      { status: 400 }
+    );
+  }
+
   try {
-    const body = await request.json();
-    const productVariantId = body?.productVariantId ?? body?.variantId;
-    const quantity = Number(body?.quantity ?? body?.qty ?? 1);
-
-    if (!productVariantId || !Number.isFinite(quantity) || quantity < 1) {
-      return NextResponse.json(
-        { error: "Valid productVariantId and quantity are required" },
-        { status: 400 }
-      );
-    }
-
     const { response, refreshedTokens, shouldClearCookies } = await backendFetch(
       "/api/Cart/items",
       {
         method: "POST",
-        body: JSON.stringify({ productVariantId, quantity }),
+        body: JSON.stringify({ productVariantId, quantity: qtyRes.value }),
       }
     );
 
@@ -56,7 +86,13 @@ export async function POST(request: Request) {
     }
 
     return await fetchServerCartResponse(refreshedTokens);
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof BackendConfigError) {
+      return NextResponse.json(
+        { error: "Service is temporarily unavailable." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(
       { error: "Unable to add item to cart" },
       { status: 503 }

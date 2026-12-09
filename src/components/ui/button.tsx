@@ -10,22 +10,23 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-brand-black text-brand-ivory hover:bg-brand-black-light shadow-sm font-semibold",
+          "bg-brand-black text-brand-ivory hover:bg-brand-black-light active:bg-brand-black/90 shadow-sm font-semibold",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+          "bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-800 font-semibold",
         outline:
-          "border-2 border-brand-black bg-transparent text-brand-black hover:bg-brand-butter",
+          "border-2 border-brand-black bg-transparent text-brand-black hover:bg-brand-butter active:bg-brand-butter-dark",
         secondary:
-          "bg-brand-butter text-brand-black hover:bg-brand-butter-dark font-semibold border border-brand-beige",
-        ghost: "hover:bg-brand-butter/60 text-brand-black",
+          "bg-brand-butter text-brand-black hover:bg-brand-butter-dark active:bg-brand-butter-dark/90 font-semibold border border-brand-beige",
+        ghost:
+          "text-brand-black hover:bg-brand-butter/60 active:bg-brand-butter",
         link: "text-brand-black underline-offset-4 hover:underline",
         goldOutline:
-          "border-2 border-brand-black bg-transparent text-brand-black hover:bg-brand-butter font-semibold",
+          "border-2 border-brand-black bg-transparent text-brand-black hover:bg-brand-butter active:bg-brand-butter-dark font-semibold",
       },
       size: {
         default: "h-11 px-7 py-2.5",
-        sm: "h-8 px-4 text-xs",
-        lg: "h-13 px-9 text-base",
+        sm: "h-9 px-4 text-xs",
+        lg: "h-12 px-9 text-base",
         icon: "h-10 w-10 p-0",
       },
     },

@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useProduct } from "@/hooks/useProduct";
 import { useProducts } from "@/hooks/useProducts";
 import { formatPrice } from "@/lib/format";
-import { getColorHex } from "@/lib/mock-data";
+import { getColorHex } from "@/lib/colors";
 import type { Product, ProductVariant } from "@/types";
 import { useCartStore } from "@/store/useCartStore";
 import { useWishlistStore } from "@/store/useWishlistStore";
@@ -282,7 +282,9 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
       {/* JSON-LD Script */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(productJsonLd).replace(/</g, "\\u003c"),
+        }}
       />
 
       {/* Product Detail Main Section */}

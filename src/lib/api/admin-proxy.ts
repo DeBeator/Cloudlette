@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/api/admin-auth";
 import {
+  BackendConfigError,
   backendFetch,
   clearAuthCookies,
   extractBackendError,
   safeParseJson,
   setAuthCookies,
   unwrapEnvelope,
+  verifyOrigin,
 } from "@/lib/api/backend";
 
 export async function runWithConcurrency<T, R>(
@@ -33,8 +35,14 @@ export async function runWithConcurrency<T, R>(
 
 export async function proxyAdminRequest(
   path: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  request?: Request
 ): Promise<NextResponse> {
+  if (request && ["POST", "PUT", "PATCH", "DELETE"].includes(options.method || request.method)) {
+    const originError = verifyOrigin(request);
+    if (originError) return originError;
+  }
+
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
 
@@ -69,7 +77,13 @@ export async function proxyAdminRequest(
       });
     }
     return res;
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof BackendConfigError) {
+      return NextResponse.json(
+        { error: "Service is temporarily unavailable." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(
       { error: "Unable to reach backend service" },
       { status: 503 }

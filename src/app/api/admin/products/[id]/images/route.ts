@@ -1,18 +1,26 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/api/admin-auth";
 import {
+  BackendConfigError,
   backendFetch,
   clearAuthCookies,
   extractBackendError,
   safeParseJson,
   setAuthCookies,
   unwrapEnvelope,
+  verifyOrigin,
 } from "@/lib/api/backend";
+
+const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const originError = verifyOrigin(request);
+  if (originError) return originError;
+
   const auth = await requireAdmin();
   if (!auth.ok) return auth.response;
 
@@ -24,6 +32,20 @@ export async function POST(
     if (!file || !(file instanceof Blob)) {
       return NextResponse.json(
         { error: "Image file is required" },
+        { status: 400 }
+      );
+    }
+
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      return NextResponse.json(
+        { error: "Only JPEG, PNG, and WebP images are allowed." },
+        { status: 400 }
+      );
+    }
+
+    if (file.size > MAX_IMAGE_BYTES) {
+      return NextResponse.json(
+        { error: "Image exceeds the 5 MB maximum file size." },
         { status: 400 }
       );
     }
@@ -69,7 +91,13 @@ export async function POST(
       });
     }
     return res;
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof BackendConfigError) {
+      return NextResponse.json(
+        { error: "Service is temporarily unavailable." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(
       { error: "Unable to upload product image" },
       { status: 503 }

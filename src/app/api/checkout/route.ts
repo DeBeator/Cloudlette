@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
 import {
+  BackendConfigError,
   backendFetch,
   clearAuthCookies,
   extractBackendError,
   logResponseKeyNames,
+  readJsonBody,
   safeParseJson,
   setAuthCookies,
   unwrapEnvelope,
+  verifyOrigin,
 } from "@/lib/api/backend";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -57,43 +60,60 @@ function extractAuthorizationUrl(payload: unknown): string | null {
 }
 
 export async function POST(request: Request) {
+  const originError = verifyOrigin(request);
+  if (originError) return originError;
+
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+
   try {
-    const body = await request.json();
-    const { addressId, shippingZoneId } = body ?? {};
+    const body = isRecord(parsed.data) ? parsed.data : {};
+    const addressId = typeof body.addressId === "string" ? body.addressId.trim() : "";
+    const shippingZoneId =
+      typeof body.shippingZoneId === "string" ? body.shippingZoneId.trim() : "";
+    const existingOrderId =
+      typeof body.orderId === "string" ? body.orderId.trim() : "";
 
-    if (!addressId || !shippingZoneId) {
-      return NextResponse.json(
-        { error: "Please select a shipping address and delivery zone." },
-        { status: 400 }
-      );
-    }
+    let orderId = existingOrderId;
+    let checkoutTokens = null;
 
-    const checkoutRes = await backendFetch("/api/Order/checkout", {
-      method: "POST",
-      body: JSON.stringify({ addressId, shippingZoneId }),
-    });
-    const checkoutBody = await safeParseJson(checkoutRes.response);
-    const isCheckoutFailure =
-      isRecord(checkoutBody) &&
-      "success" in checkoutBody &&
-      checkoutBody.success === false;
-
-    if (!checkoutRes.response.ok || isCheckoutFailure) {
-      const res = NextResponse.json(
-        { error: extractBackendError(checkoutBody, checkoutRes.response.status) },
-        { status: checkoutRes.response.status >= 400 ? checkoutRes.response.status : 400 }
-      );
-      if (checkoutRes.shouldClearCookies) clearAuthCookies(res);
-      return res;
-    }
-
-    const orderId = extractOrderId(checkoutBody);
     if (!orderId) {
-      logResponseKeyNames("Order/checkout", checkoutBody);
-      return NextResponse.json(
-        { error: "Order was created but the server did not return an order ID." },
-        { status: 502 }
-      );
+      if (!addressId || !shippingZoneId) {
+        return NextResponse.json(
+          { error: "Please select a shipping address and delivery zone." },
+          { status: 400 }
+        );
+      }
+
+      const checkoutRes = await backendFetch("/api/Order/checkout", {
+        method: "POST",
+        body: JSON.stringify({ addressId, shippingZoneId }),
+      });
+      checkoutTokens = checkoutRes.refreshedTokens;
+      const checkoutBody = await safeParseJson(checkoutRes.response);
+      const isCheckoutFailure =
+        isRecord(checkoutBody) &&
+        "success" in checkoutBody &&
+        checkoutBody.success === false;
+
+      if (!checkoutRes.response.ok || isCheckoutFailure) {
+        const res = NextResponse.json(
+          { error: extractBackendError(checkoutBody, checkoutRes.response.status) },
+          { status: checkoutRes.response.status >= 400 ? checkoutRes.response.status : 400 }
+        );
+        if (checkoutRes.shouldClearCookies) clearAuthCookies(res);
+        return res;
+      }
+
+      const extractedId = extractOrderId(checkoutBody);
+      if (!extractedId) {
+        logResponseKeyNames("Order/checkout", checkoutBody);
+        return NextResponse.json(
+          { error: "Order was created but the server did not return an order ID." },
+          { status: 502 }
+        );
+      }
+      orderId = extractedId;
     }
 
     const payRes = await backendFetch("/api/Payment/initialize", {
@@ -106,8 +126,11 @@ export async function POST(request: Request) {
 
     if (!payRes.response.ok || isPayFailure) {
       const res = NextResponse.json(
-        { error: extractBackendError(payBody, payRes.response.status) },
-        { status: payRes.response.status >= 400 ? payRes.response.status : 400 }
+        {
+          orderId,
+          error: "Payment couldn't start. Your order is saved. Try again.",
+        },
+        { status: payRes.response.status >= 400 ? payRes.response.status : 502 }
       );
       if (payRes.shouldClearCookies) clearAuthCookies(res);
       return res;
@@ -117,7 +140,10 @@ export async function POST(request: Request) {
     if (!authorizationUrl) {
       logResponseKeyNames("Payment/initialize", payBody);
       return NextResponse.json(
-        { error: "Payment initialization did not return a Paystack authorization URL." },
+        {
+          orderId,
+          error: "Payment couldn't start. Your order is saved. Try again.",
+        },
         { status: 502 }
       );
     }
@@ -132,14 +158,14 @@ export async function POST(request: Request) {
             (unwrappedPay.reference ?? unwrappedPay.transactionReference)) ||
           null,
         amount:
-          (isRecord(unwrappedPay) && typeof unwrappedPay.amount === "number"
+          isRecord(unwrappedPay) && typeof unwrappedPay.amount === "number"
             ? unwrappedPay.amount
-            : null),
+            : null,
       },
       { status: 200 }
     );
 
-    const tokens = payRes.refreshedTokens ?? checkoutRes.refreshedTokens;
+    const tokens = payRes.refreshedTokens ?? checkoutTokens;
     if (tokens?.accessToken) {
       setAuthCookies(res, {
         accessToken: tokens.accessToken,
@@ -147,7 +173,13 @@ export async function POST(request: Request) {
       });
     }
     return res;
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof BackendConfigError) {
+      return NextResponse.json(
+        { error: "Service is temporarily unavailable. Please try again later." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(
       { error: "Unable to complete checkout right now" },
       { status: 503 }

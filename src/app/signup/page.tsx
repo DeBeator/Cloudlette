@@ -9,6 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import { getSafeRedirect } from "@/lib/safeRedirect";
+import {
+  normalizeNigerianPhone,
+  sanitizePhoneInput,
+  validateEmail,
+  validateName,
+  validatePassword,
+} from "@/lib/validation";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -30,18 +37,17 @@ function SignupForm() {
   const [error, setError] = useState<string | null>(null);
 
   const validate = (): string | null => {
-    if (!fullName.trim() || !email.trim() || !phone.trim() || !password || !confirmPassword) {
-      return "All fields are required.";
-    }
+    const nameRes = validateName(fullName, "Full name");
+    if (!nameRes.ok) return nameRes.error;
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email.trim())) {
-      return "Please enter a valid email address.";
-    }
+    const emailRes = validateEmail(email);
+    if (!emailRes.ok) return emailRes.error;
 
-    if (password.length < 8) {
-      return "Password must be at least 8 characters long.";
-    }
+    const phoneRes = normalizeNigerianPhone(phone);
+    if (!phoneRes.ok) return phoneRes.error;
+
+    const passRes = validatePassword(password);
+    if (!passRes.ok) return passRes.error;
 
     if (password !== confirmPassword) {
       return "Passwords do not match.";
@@ -52,6 +58,7 @@ function SignupForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setError(null);
 
     const valError = validate();
@@ -63,10 +70,17 @@ function SignupForm() {
     setLoading(true);
 
     try {
-      await signup(fullName, email, phone, password, confirmPassword);
+      const result = await signup(fullName, email, phone, password, confirmPassword);
+      if (result?.requiresLogin) {
+        const loginUrl = `/login?email=${encodeURIComponent(result.email || email.trim())}&created=1`;
+        router.push(loginUrl);
+        return;
+      }
       router.push(getSafeRedirect(redirect));
-    } catch (err: any) {
-      setError(err.message || "Failed to create account. Please try again.");
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : "Failed to create account. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -97,10 +111,13 @@ function SignupForm() {
           <Input
             type="text"
             required
+            autoComplete="name"
+            enterKeyHint="next"
+            maxLength={50}
             placeholder="e.g. Amara Okafor"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="bg-white border-blush/60 focus:border-gold rounded-xl py-2.5 px-4 text-sm"
+            className="bg-white border-blush/60 focus:border-gold rounded-xl py-2.5 px-4 text-base sm:text-sm"
           />
         </div>
 
@@ -111,11 +128,15 @@ function SignupForm() {
           </label>
           <Input
             type="email"
+            inputMode="email"
+            autoComplete="email"
+            enterKeyHint="next"
+            maxLength={254}
             required
             placeholder="name@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="bg-white border-blush/60 focus:border-gold rounded-xl py-2.5 px-4 text-sm"
+            className="bg-white border-blush/60 focus:border-gold rounded-xl py-2.5 px-4 text-base sm:text-sm"
           />
         </div>
 
@@ -126,11 +147,15 @@ function SignupForm() {
           </label>
           <Input
             type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            enterKeyHint="next"
+            maxLength={14}
             required
             placeholder="e.g. 08012345678"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="bg-white border-blush/60 focus:border-gold rounded-xl py-2.5 px-4 text-sm"
+            onChange={(e) => setPhone(sanitizePhoneInput(e.target.value))}
+            className="bg-white border-blush/60 focus:border-gold rounded-xl py-2.5 px-4 text-base sm:text-sm"
           />
         </div>
 
@@ -142,11 +167,15 @@ function SignupForm() {
           <div className="relative">
             <Input
               type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              enterKeyHint="next"
+              minLength={8}
+              maxLength={128}
               required
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="bg-white border-blush/60 focus:border-gold rounded-xl py-2.5 px-4 text-sm pr-10"
+              className="bg-white border-blush/60 focus:border-gold rounded-xl py-2.5 px-4 text-base sm:text-sm pr-10"
             />
             <button
               type="button"
@@ -171,11 +200,15 @@ function SignupForm() {
           </label>
           <Input
             type="password"
+            autoComplete="new-password"
+            enterKeyHint="done"
+            minLength={8}
+            maxLength={128}
             required
             placeholder="••••••••"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className="bg-white border-blush/60 focus:border-gold rounded-xl py-2.5 px-4 text-sm"
+            className="bg-white border-blush/60 focus:border-gold rounded-xl py-2.5 px-4 text-base sm:text-sm"
           />
         </div>
 
@@ -190,7 +223,7 @@ function SignupForm() {
         <Button
           type="submit"
           disabled={loading}
-          className="w-full rounded-full bg-gold hover:bg-gold-hover text-dark font-semibold text-sm py-3.5 shadow-md transition-all duration-300 mt-2"
+          className="w-full py-3.5 text-sm mt-2"
         >
           {loading ? (
             <span className="inline-flex items-center justify-center space-x-2">

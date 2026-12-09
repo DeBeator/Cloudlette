@@ -1,7 +1,7 @@
-import { MockOrder } from "@/lib/mock-orders";
+import type { Order } from "@/types";
 
-export function StatusBadge({ status }: { status: MockOrder["status"] }) {
-  const statusStyles: Record<MockOrder["status"], string> = {
+export function StatusBadge({ status }: { status: Order["status"] }) {
+  const statusStyles: Record<Order["status"], string> = {
     pending: "bg-amber-50 text-amber-800 border-amber-300",
     confirmed: "bg-sky-50 text-sky-800 border-sky-300",
     shipped: "bg-purple-50 text-purple-800 border-purple-300",
@@ -9,7 +9,7 @@ export function StatusBadge({ status }: { status: MockOrder["status"] }) {
     cancelled: "bg-rose-50 text-rose-800 border-rose-300",
   };
 
-  const statusLabels: Record<MockOrder["status"], string> = {
+  const statusLabels: Record<Order["status"], string> = {
     pending: "Pending",
     confirmed: "Confirmed",
     shipped: "Shipped",

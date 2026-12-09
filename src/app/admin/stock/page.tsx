@@ -2,9 +2,8 @@
 
 import { useState, useMemo, useEffect, useCallback } from "react";
 import Image from "next/image";
-import { USE_MOCK } from "@/api/config";
-import { MOCK_PRODUCTS, type Product } from "@/lib/mock-data";
-import { getStockStatusInfo, StockItem } from "@/lib/mock-stock";
+import type { Product } from "@/types";
+import { getStockStatusInfo, StockItem } from "@/lib/stock";
 import { useToast } from "@/components/ui/toast";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import { Button } from "@/components/ui/button";
@@ -45,12 +44,9 @@ function buildRowsFromProducts(products: Product[]): LiveStockItem[] {
 
 export default function AdminStockPage() {
   const { showToast } = useToast();
-  const [items, setItems] = useState<LiveStockItem[]>(() =>
-    USE_MOCK ? buildRowsFromProducts(MOCK_PRODUCTS) : []
-  );
+  const [items, setItems] = useState<LiveStockItem[]>([]);
 
   const loadLiveStock = useCallback(async () => {
-    if (USE_MOCK) return;
     try {
       const res = await fetch("/api/admin/products");
       const data = await res.json();
@@ -108,16 +104,6 @@ export default function AdminStockPage() {
 
   const handleStockUpdateConfirm = async () => {
     if (!itemToEdit) return;
-
-    if (USE_MOCK) {
-      updateStockQty(itemToEdit.variantId, newQtyInput);
-      showToast(
-        "Preview stock updated",
-        `This browser-only preview sets ${itemToEdit.productName} (${itemToEdit.color}) to ${newQtyInput}; no inventory was saved.`
-      );
-      setItemToEdit(null);
-      return;
-    }
 
     try {
       const res = await fetch(`/api/admin/variants/${itemToEdit.variantId}`, {

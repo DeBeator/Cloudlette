@@ -19,29 +19,20 @@
 
 # ── SERVER-ONLY (runtime secret) ─────────────────────────────────────────────
 
-# Base URL of the ASP.NET Core API on SmarterASP.NET.
-# Read at request time by the Next.js auth proxy routes (/api/auth/*).
+# Base URL of the ASP.NET Core API (REQUIRED).
+# Read at request time by the Next.js server-side proxy routes (/api/*).
 # Add as a SECRET (encrypted) in Cloudflare dashboard › Runtime Variables.
-# Currently points to the existing backend host — will switch to the new
-# api.cloudlette.com subdomain once the domain is configured.
-BACKEND_URL=https://your-current-backend.smarterasp.net
+BACKEND_URL=https://api.cloudlette.com.ng
 
 # ── CLIENT-SIDE (build-time — MUST be set in Cloudflare Builds settings) ─────
 
-# API mode: "mock" (placeholder data) or "live" (real backend).
-# Set to "live" in production so the app calls the real API.
-NEXT_PUBLIC_API_MODE=live
-
-# Public API base URL for browser-side catalog/non-auth requests.
-# Leave empty if all browser requests are proxied through the same origin.
-# Currently points to the existing backend host — will switch to the new
-# api.cloudlette.com subdomain once the domain is configured.
-NEXT_PUBLIC_API_URL=https://your-current-backend.smarterasp.net
+# Public API base URL. Leave empty so browser requests proxy through the same origin.
+NEXT_PUBLIC_API_URL=
 
 # Paystack publishable key — this is intentionally public (it is designed to
 # be exposed in the browser). No need to mark it as a Cloudflare Secret;
 # a plain build variable is fine.
 NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY=pk_live_xxxxxxxxxxxx
 
-# Canonical app URL. Replace the placeholder with your real production domain.
-NEXT_PUBLIC_APP_URL=https://cloudlette.com
+# Canonical app URL.
+NEXT_PUBLIC_APP_URL=https://cloudlette.com.ng

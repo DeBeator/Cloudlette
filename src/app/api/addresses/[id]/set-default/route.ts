@@ -1,16 +1,21 @@
 import { NextResponse } from "next/server";
 import {
+  BackendConfigError,
   backendFetch,
   clearAuthCookies,
   extractBackendError,
   safeParseJson,
   setAuthCookies,
+  verifyOrigin,
 } from "@/lib/api/backend";
 
 export async function PATCH(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const originError = verifyOrigin(request);
+  if (originError) return originError;
+
   try {
     const { id } = await context.params;
     const { response, refreshedTokens, shouldClearCookies } = await backendFetch(
@@ -42,7 +47,13 @@ export async function PATCH(
       });
     }
     return res;
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof BackendConfigError) {
+      return NextResponse.json(
+        { error: "Service is temporarily unavailable." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(
       { error: "Unable to set default address" },
       { status: 503 }

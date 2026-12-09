@@ -1,32 +1,68 @@
+import { NextResponse } from "next/server";
 import { proxyAdminRequest } from "@/lib/api/admin-proxy";
+import { readJsonBody } from "@/lib/api/backend";
+import {
+  validateBoundedText,
+  validatePrice,
+  validateSku,
+  validateStock,
+} from "@/lib/validation";
 
 export async function PUT(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { id } = await context.params;
-  const body = await request.json();
-  const payload = {
-    id,
-    size: body?.size ? String(body.size).trim() : null,
-    color: String(body?.color ?? "").trim(),
-    price: Number(body?.price ?? 0),
-    stock: Number(body?.stock ?? 0),
-    sku: String(body?.sku ?? "").trim(),
-  };
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) return parsed.response;
 
-  return proxyAdminRequest(`/api/ProductVariant/${encodeURIComponent(id)}`, {
-    method: "PUT",
-    body: JSON.stringify(payload),
-  });
+  const { id } = await context.params;
+  const body =
+    typeof parsed.data === "object" && parsed.data !== null
+      ? (parsed.data as Record<string, unknown>)
+      : {};
+
+  const colorRes = validateBoundedText(body.color, "Color", 1, 50);
+  if (!colorRes.ok) return NextResponse.json({ error: colorRes.error }, { status: 400 });
+
+  const priceRes = validatePrice(body.price);
+  if (!priceRes.ok) return NextResponse.json({ error: priceRes.error }, { status: 400 });
+
+  const stockRes = validateStock(body.stock);
+  if (!stockRes.ok) return NextResponse.json({ error: stockRes.error }, { status: 400 });
+
+  const skuRes = validateSku(body.sku);
+  if (!skuRes.ok) return NextResponse.json({ error: skuRes.error }, { status: 400 });
+
+  const size =
+    typeof body.size === "string" && body.size.trim()
+      ? body.size.trim().slice(0, 30)
+      : null;
+
+  return proxyAdminRequest(
+    `/api/ProductVariant/${encodeURIComponent(id)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify({
+        id,
+        size,
+        color: colorRes.value,
+        price: priceRes.value,
+        stock: stockRes.value,
+        sku: skuRes.value,
+      }),
+    },
+    request
+  );
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  return proxyAdminRequest(`/api/ProductVariant/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-  });
+  return proxyAdminRequest(
+    `/api/ProductVariant/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+    request
+  );
 }

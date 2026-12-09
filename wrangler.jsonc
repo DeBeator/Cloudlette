@@ -3,17 +3,20 @@
   "name": "cloudlette",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-08",
-  "compatibility_flags": ["nodejs_compat"],
-
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
   // Static assets served directly by Cloudflare CDN
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
-
+  // Public, non-secret runtime variables (read by the server route handlers)
+  "vars": {
+    "BACKEND_URL": "https://api.cloudlette.com.ng"
+  },
   // Worker observability (Logpush / Tail Workers in the dashboard)
   "observability": {
     "enabled": true
   }
 }
-

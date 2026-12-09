@@ -29,11 +29,6 @@ const nextConfig = {
     // Cloudflare Workers). See src/lib/image-loader.ts for the implementation.
     loader: "custom",
     loaderFile: "./src/lib/image-loader.ts",
-    // Custom loader delegates optimisation to Cloudinary / Unsplash CDNs
-    // instead of Next.js's built-in /_next/image server (which cannot run on
-    // Cloudflare Workers). See src/lib/image-loader.ts for the implementation.
-    loader: "custom",
-    loaderFile: "./src/lib/image-loader.ts",
     remotePatterns: [
       {
         protocol: "https",

@@ -3,8 +3,8 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { USE_MOCK } from "@/api/config";
-import { MOCK_PRODUCTS, formatPrice, Product } from "@/lib/mock-data";
+import { formatPrice } from "@/lib/format";
+import type { Product } from "@/types";
 import { useToast } from "@/components/ui/toast";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import { Button } from "@/components/ui/button";
@@ -25,10 +25,9 @@ export default function AdminProductsPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [productToDelete, setProductToDelete] = useState<AdminProductItem | null>(null);
   const [liveProducts, setLiveProducts] = useState<AdminProductItem[]>([]);
-  const [loading, setLoading] = useState(!USE_MOCK);
+  const [loading, setLoading] = useState(true);
 
   const loadProducts = useCallback(async () => {
-    if (USE_MOCK) return;
     setLoading(true);
     try {
       const res = await fetch("/api/admin/products");
@@ -51,7 +50,7 @@ export default function AdminProductsPage() {
     void loadProducts();
   }, [loadProducts]);
 
-  const allProducts: AdminProductItem[] = USE_MOCK ? MOCK_PRODUCTS : liveProducts;
+  const allProducts: AdminProductItem[] = liveProducts;
 
   const filteredProducts = useMemo(() => {
     return allProducts.filter((prod) => {
@@ -64,14 +63,6 @@ export default function AdminProductsPage() {
 
   const handleDeleteConfirm = async () => {
     if (!productToDelete) return;
-    if (USE_MOCK) {
-      showToast(
-        "Delete Coming Soon",
-        `Deleting "${productToDelete.name}" requires backend API integration.`
-      );
-      setProductToDelete(null);
-      return;
-    }
 
     try {
       const res = await fetch(`/api/admin/products/${productToDelete.id}`, {

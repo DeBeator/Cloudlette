@@ -1,28 +1,31 @@
 import { NextResponse } from "next/server";
+import { readJsonBody, verifyOrigin } from "@/lib/api/backend";
+import { validateEmail } from "@/lib/validation";
 
 export async function POST(request: Request) {
-  try {
-    const body = await request.json();
-    const { email } = body ?? {};
+  const originError = verifyOrigin(request);
+  if (originError) return originError;
 
-    if (!email) {
-      return NextResponse.json(
-        { error: "Email address is required" },
-        { status: 400 }
-      );
-    }
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) return parsed.response;
 
+  const body =
+    typeof parsed.data === "object" && parsed.data !== null
+      ? (parsed.data as Record<string, unknown>)
+      : {};
+  const emailRes = validateEmail(body.email);
+  if (!emailRes.ok) {
     return NextResponse.json(
-      {
-        error:
-          "Password reset is not available yet. Please try again after account services are connected.",
-      },
-      { status: 503 }
-    );
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid request payload" },
+      { error: emailRes.error, fieldErrors: { email: emailRes.error } },
       { status: 400 }
     );
   }
+
+  return NextResponse.json(
+    {
+      error:
+        "Password reset is not available yet. Please try again after account services are connected.",
+    },
+    { status: 503 }
+  );
 }

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import { getSafeRedirect } from "@/lib/safeRedirect";
+import { validateEmail, validatePassword } from "@/lib/validation";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -17,10 +18,12 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirect = searchParams.get("redirect") || searchParams.get("next");
+  const initialEmail = searchParams.get("email") || "";
+  const accountCreated = searchParams.get("created") === "1";
 
   const login = useAuthStore((state) => state.login);
 
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -28,14 +31,27 @@ function LoginForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setError(null);
+
+    const emailRes = validateEmail(email);
+    if (!emailRes.ok) {
+      setError(emailRes.error);
+      return;
+    }
+    const passRes = validatePassword(password);
+    if (!passRes.ok) {
+      setError(passRes.error);
+      return;
+    }
+
     setLoading(true);
 
     try {
-      await login(email, password);
+      await login(emailRes.value, passRes.value);
       router.push(getSafeRedirect(redirect));
-    } catch (err: any) {
-      setError(err.message || "Invalid email or password");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Invalid email or password");
     } finally {
       setLoading(false);
     }
@@ -57,6 +73,11 @@ function LoginForm() {
       </div>
 
       {/* Form */}
+      {accountCreated && (
+        <div role="status" className="text-xs font-medium text-emerald-800 bg-emerald-50 p-3.5 rounded-xl border border-emerald-200">
+          Your account was created. Please log in.
+        </div>
+      )}
       <form onSubmit={handleSubmit} className="space-y-4 pt-2">
         {/* Email */}
         <div className="space-y-1.5">
@@ -65,11 +86,15 @@ function LoginForm() {
           </label>
           <Input
             type="email"
+            inputMode="email"
+            autoComplete="email"
+            enterKeyHint="next"
+            maxLength={254}
             required
             placeholder="name@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="bg-white border-blush/60 focus:border-gold rounded-xl py-3 px-4 text-sm"
+            className="bg-white border-blush/60 focus:border-gold rounded-xl py-3 px-4 text-base sm:text-sm"
           />
         </div>
 
@@ -89,11 +114,15 @@ function LoginForm() {
           <div className="relative">
             <Input
               type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              enterKeyHint="done"
+              minLength={8}
+              maxLength={128}
               required
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="bg-white border-blush/60 focus:border-gold rounded-xl py-3 px-4 text-sm pr-10"
+              className="bg-white border-blush/60 focus:border-gold rounded-xl py-3 px-4 text-base sm:text-sm pr-10"
             />
             <button
               type="button"
@@ -122,7 +151,7 @@ function LoginForm() {
         <Button
           type="submit"
           disabled={loading}
-          className="w-full rounded-full bg-gold hover:bg-gold-hover text-dark font-semibold text-sm py-3.5 shadow-md transition-all duration-300 mt-2"
+          className="w-full py-3.5 text-sm mt-2"
         >
           {loading ? (
             <span className="inline-flex items-center justify-center space-x-2">

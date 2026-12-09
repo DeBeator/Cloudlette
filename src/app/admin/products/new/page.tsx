@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { USE_MOCK } from "@/api/config";
 import { useToast } from "@/components/ui/toast";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import { Button } from "@/components/ui/button";
@@ -38,7 +37,7 @@ export default function AddProductPage() {
   const [categories, setCategories] = useState<AdminCategoryOption[]>([]);
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
-  const [isActive, setIsActive] = useState(true);
+  const [isActive] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -47,7 +46,6 @@ export default function AddProductPage() {
   ]);
 
   useEffect(() => {
-    if (USE_MOCK) return;
     fetch("/api/admin/categories")
       .then((res) => res.json())
       .then((payload) => {
@@ -69,10 +67,6 @@ export default function AddProductPage() {
   };
 
   const handleRemoveVariant = (id: string) => {
-    if (USE_MOCK && variants.length <= 1) {
-      showToast("Validation Warning", "At least one product variant is required.");
-      return;
-    }
     setVariants((prev) => prev.filter((v) => v.id !== id));
   };
 
@@ -109,15 +103,6 @@ export default function AddProductPage() {
 
     if (!name.trim() || !price) {
       showToast("Validation Error", "Product name and price are required.");
-      return;
-    }
-
-    if (USE_MOCK) {
-      showToast(
-        "Preview form submitted",
-        "No product was created. Persistence requires the administrative API."
-      );
-      router.push("/admin/products");
       return;
     }
 
@@ -247,13 +232,7 @@ export default function AddProductPage() {
                 onChange={(e) => setCategory(e.target.value)}
                 className="w-full bg-white border border-blush/60 rounded-xl px-4 py-3 text-sm text-dark font-medium focus:outline-none focus:border-gold cursor-pointer"
               >
-                {USE_MOCK ? (
-                  <>
-                    <option value="bag">Bag</option>
-                    <option value="shoe">Shoe</option>
-                    <option value="top">Top</option>
-                  </>
-                ) : categories.length > 0 ? (
+                {categories.length > 0 ? (
                   categories.map((cat) => (
                     <option key={cat.id} value={cat.id}>
                       {cat.name}
@@ -294,41 +273,9 @@ export default function AddProductPage() {
                 placeholder="Crafted from full-grain Italian leather..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full bg-white border border-blush/60 rounded-xl p-4 text-sm text-dark focus:outline-none focus:border-gold resize-none"
+                className="w-full bg-white border border-blush/60 rounded-xl p-4 text-base sm:text-sm text-dark focus:outline-none focus:border-gold resize-none"
               />
             </div>
-
-            {USE_MOCK && (
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-xs font-semibold uppercase tracking-wider text-dark block">
-                  Catalog Status
-                </label>
-                <div className="flex items-center space-x-3">
-                  <button
-                    type="button"
-                    onClick={() => setIsActive(true)}
-                    className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
-                      isActive
-                        ? "bg-gold text-dark shadow-xs"
-                        : "bg-cream-light text-dark-muted border border-blush/60"
-                    }`}
-                  >
-                    Active
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsActive(false)}
-                    className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
-                      !isActive
-                        ? "bg-neutral-800 text-white shadow-xs"
-                        : "bg-cream-light text-dark-muted border border-blush/60"
-                    }`}
-                  >
-                    Inactive
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
 
           <div className="space-y-3 border-t border-blush/40 pt-6">

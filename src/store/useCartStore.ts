@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { USE_MOCK } from "@/api/config";
 
 export interface CartItem {
   id: string; // unique item key (server cartItemId when synced, or variantId for guests)
@@ -62,7 +61,6 @@ export const useCartStore = create<CartStore>()(
       toggleDrawer: () => set((state) => ({ isOpen: !state.isOpen })),
 
       fetchServerCart: async () => {
-        if (USE_MOCK) return;
         try {
           const res = await fetch("/api/cart", { method: "GET" });
           const data = await res.json();
@@ -80,7 +78,6 @@ export const useCartStore = create<CartStore>()(
       },
 
       mergeGuestCart: async () => {
-        if (USE_MOCK) return;
         const guestItems = get().isServerSynced ? [] : get().items;
         try {
           if (guestItems.length > 0) {
@@ -112,7 +109,6 @@ export const useCartStore = create<CartStore>()(
       },
 
       resetToGuestCart: () => {
-        if (USE_MOCK) return;
         set({ items: [], serverSubtotal: null, isServerSynced: false, error: null });
       },
 
@@ -120,7 +116,7 @@ export const useCartStore = create<CartStore>()(
         const isDesktop = typeof window !== "undefined" && window.innerWidth >= 768;
         const shouldOpen = options?.openDrawer ?? isDesktop;
 
-        if (!USE_MOCK && get().isServerSynced) {
+        if (get().isServerSynced) {
           const productVariantId = newItem.variantId;
           const quantity = newItem.quantity || 1;
           if (shouldOpen) {
@@ -185,7 +181,7 @@ export const useCartStore = create<CartStore>()(
       },
 
       removeItem: (variantId) => {
-        if (!USE_MOCK && get().isServerSynced) {
+        if (get().isServerSynced) {
           const target = get().items.find(
             (item) => item.id === variantId || item.variantId === variantId
           );
@@ -218,7 +214,7 @@ export const useCartStore = create<CartStore>()(
       },
 
       updateQty: (variantId, quantity) => {
-        if (!USE_MOCK && get().isServerSynced) {
+        if (get().isServerSynced) {
           const target = get().items.find(
             (item) => item.id === variantId || item.variantId === variantId
           );
@@ -264,7 +260,7 @@ export const useCartStore = create<CartStore>()(
       },
 
       changeVariant: (itemId, newVariant) => {
-        if (!USE_MOCK && get().isServerSynced) {
+        if (get().isServerSynced) {
           const target = get().items.find(
             (item) => item.id === itemId || item.variantId === itemId
           );
@@ -343,7 +339,7 @@ export const useCartStore = create<CartStore>()(
       },
 
       clearCart: () => {
-        if (!USE_MOCK && get().isServerSynced) {
+        if (get().isServerSynced) {
           const currentItems = get().items;
           set({ items: [], serverSubtotal: null });
           void (async () => {
@@ -366,7 +362,7 @@ export const useCartStore = create<CartStore>()(
 
       getTotalPrice: () => {
         const state = get();
-        if (!USE_MOCK && state.isServerSynced && state.serverSubtotal !== null) {
+        if (state.isServerSynced && state.serverSubtotal !== null) {
           return state.serverSubtotal;
         }
         return state.items.reduce(

@@ -13,6 +13,11 @@ import { FadeInSection } from "@/components/animations/FadeInSection";
 import type { Address } from "@/lib/api/addresses";
 import type { ShippingZone } from "@/lib/api/shipping";
 import {
+  NIGERIAN_STATES,
+  sanitizePhoneInput,
+  validateAddressPayload,
+} from "@/lib/validation";
+import {
   ShoppingBag,
   MapPin,
   Truck,
@@ -48,7 +53,7 @@ export function LiveCheckoutForm() {
     phoneNumber: "",
     street: "",
     city: "",
-    state: "",
+    state: "Lagos",
     country: "Nigeria",
     postalCode: "",
     isDefault: true,
@@ -56,10 +61,49 @@ export function LiveCheckoutForm() {
 
   const [submittingPayment, setSubmittingPayment] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [savedOrderId, setSavedOrderId] = useState<string | null>(null);
+
+  const cartSignature = items
+    .map((i) => `${i.variantId}:${i.quantity}`)
+    .sort()
+    .join("|");
+  const orderStorageKey = `cl_pending_order:${cartSignature}`;
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Restore saved orderId for the current cart if Payment/initialize previously failed
+  useEffect(() => {
+    if (!cartSignature || typeof window === "undefined") {
+      setSavedOrderId(null);
+      return;
+    }
+    try {
+      const raw = sessionStorage.getItem(orderStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          orderId?: string;
+          addressId?: string;
+          shippingZoneId?: string;
+        };
+        if (
+          parsed.orderId &&
+          parsed.addressId === selectedAddressId &&
+          parsed.shippingZoneId === selectedZoneId
+        ) {
+          setSavedOrderId(parsed.orderId);
+        } else {
+          sessionStorage.removeItem(orderStorageKey);
+          setSavedOrderId(null);
+        }
+      } else {
+        setSavedOrderId(null);
+      }
+    } catch {
+      setSavedOrderId(null);
+    }
+  }, [cartSignature, orderStorageKey, selectedAddressId, selectedZoneId]);
 
   useEffect(() => {
     if (user) {
@@ -127,13 +171,21 @@ export function LiveCheckoutForm() {
 
   const handleSaveInlineAddress = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSavingAddress(true);
+    if (savingAddress) return;
     setCheckoutError(null);
+    const validated = validateAddressPayload(addrForm as unknown as Record<string, unknown>);
+    if (!validated.ok) {
+      setCheckoutError(validated.error);
+      showToast("Address Error", validated.error);
+      return;
+    }
+
+    setSavingAddress(true);
     try {
       const res = await fetch("/api/addresses", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(addrForm),
+        body: JSON.stringify(validated.value),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -184,13 +236,32 @@ export function LiveCheckoutForm() {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          addressId: selectedAddressId,
-          shippingZoneId: selectedZoneId,
-        }),
+        body: JSON.stringify(
+          savedOrderId
+            ? { orderId: savedOrderId }
+            : {
+                addressId: selectedAddressId,
+                shippingZoneId: selectedZoneId,
+              }
+        ),
       });
       const data = await res.json();
       if (!res.ok || !data?.authorizationUrl) {
+        if (typeof data?.orderId === "string" && data.orderId) {
+          setSavedOrderId(data.orderId);
+          try {
+            sessionStorage.setItem(
+              orderStorageKey,
+              JSON.stringify({
+                orderId: data.orderId,
+                addressId: selectedAddressId,
+                shippingZoneId: selectedZoneId,
+              })
+            );
+          } catch {
+            // Ignore storage errors
+          }
+        }
         throw new Error(data?.error || "Unable to initialize payment.");
       }
 
@@ -413,46 +484,82 @@ export function LiveCheckoutForm() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <Input
                         required
+                        autoComplete="name"
+                        enterKeyHint="next"
+                        maxLength={50}
                         placeholder="Full Name"
                         value={addrForm.fullName}
                         onChange={(e) => setAddrForm({ ...addrForm, fullName: e.target.value })}
-                        className="rounded-xl"
+                        className="rounded-xl text-base sm:text-sm"
                       />
                       <Input
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        enterKeyHint="next"
+                        maxLength={14}
                         required
                         placeholder="Phone Number"
                         value={addrForm.phoneNumber}
-                        onChange={(e) => setAddrForm({ ...addrForm, phoneNumber: e.target.value })}
-                        className="rounded-xl"
+                        onChange={(e) =>
+                          setAddrForm({
+                            ...addrForm,
+                            phoneNumber: sanitizePhoneInput(e.target.value),
+                          })
+                        }
+                        className="rounded-xl text-base sm:text-sm"
                       />
                     </div>
                     <Input
                       required
+                      autoComplete="street-address"
+                      enterKeyHint="next"
+                      minLength={3}
+                      maxLength={120}
                       placeholder="Street Address"
                       value={addrForm.street}
                       onChange={(e) => setAddrForm({ ...addrForm, street: e.target.value })}
-                      className="rounded-xl"
+                      className="rounded-xl text-base sm:text-sm"
                     />
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <Input
                         required
+                        autoComplete="address-level2"
+                        enterKeyHint="next"
+                        minLength={2}
+                        maxLength={60}
                         placeholder="City"
                         value={addrForm.city}
                         onChange={(e) => setAddrForm({ ...addrForm, city: e.target.value })}
-                        className="rounded-xl"
+                        className="rounded-xl text-base sm:text-sm"
                       />
-                      <Input
+                      <select
                         required
-                        placeholder="State"
+                        autoComplete="address-level1"
                         value={addrForm.state}
                         onChange={(e) => setAddrForm({ ...addrForm, state: e.target.value })}
-                        className="rounded-xl"
-                      />
+                        className="w-full h-11 bg-white border border-blush/60 rounded-xl px-3 text-base sm:text-sm text-dark focus:outline-none focus:border-gold"
+                      >
+                        {NIGERIAN_STATES.map((st) => (
+                          <option key={st} value={st}>
+                            {st}
+                          </option>
+                        ))}
+                      </select>
                       <Input
+                        inputMode="numeric"
+                        autoComplete="postal-code"
+                        enterKeyHint="done"
+                        maxLength={10}
                         placeholder="Postal Code"
                         value={addrForm.postalCode}
-                        onChange={(e) => setAddrForm({ ...addrForm, postalCode: e.target.value })}
-                        className="rounded-xl"
+                        onChange={(e) =>
+                          setAddrForm({
+                            ...addrForm,
+                            postalCode: e.target.value.replace(/\D/g, "").slice(0, 10),
+                          })
+                        }
+                        className="rounded-xl text-base sm:text-sm"
                       />
                     </div>
                     <Button

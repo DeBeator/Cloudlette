@@ -1,38 +1,47 @@
 import { NextResponse } from "next/server";
 import {
+  BackendConfigError,
   backendFetch,
   clearAuthCookies,
   extractBackendError,
+  readJsonBody,
   safeParseJson,
   setAuthCookies,
   unwrapEnvelope,
+  verifyOrigin,
 } from "@/lib/api/backend";
 import { mapBackendAddress } from "@/lib/api/addresses";
+import { validateAddressPayload } from "@/lib/validation";
 
 export async function PUT(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  try {
-    const { id } = await context.params;
-    const body = await request.json();
-    const payload = {
-      addressId: id,
-      fullName: String(body?.fullName ?? "").trim(),
-      phoneNumber: String(body?.phoneNumber ?? "").trim(),
-      street: String(body?.street ?? "").trim(),
-      city: String(body?.city ?? "").trim(),
-      state: String(body?.state ?? "").trim(),
-      country: String(body?.country ?? "Nigeria").trim() || "Nigeria",
-      postalCode: String(body?.postalCode ?? "").trim(),
-      isDefault: Boolean(body?.isDefault),
-    };
+  const originError = verifyOrigin(request);
+  if (originError) return originError;
 
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+
+  const { id } = await context.params;
+  const body =
+    typeof parsed.data === "object" && parsed.data !== null
+      ? (parsed.data as Record<string, unknown>)
+      : {};
+  const validated = validateAddressPayload(body);
+  if (!validated.ok) {
+    return NextResponse.json(
+      { error: validated.error, fieldErrors: validated.fieldErrors },
+      { status: 400 }
+    );
+  }
+
+  try {
     const { response, refreshedTokens, shouldClearCookies } = await backendFetch(
       `/api/Address/${encodeURIComponent(id)}`,
       {
         method: "PUT",
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ addressId: id, ...validated.value }),
       }
     );
 
@@ -61,7 +70,13 @@ export async function PUT(
       });
     }
     return res;
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof BackendConfigError) {
+      return NextResponse.json(
+        { error: "Service is temporarily unavailable." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(
       { error: "Unable to update address" },
       { status: 503 }
@@ -70,9 +85,12 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const originError = verifyOrigin(request);
+  if (originError) return originError;
+
   try {
     const { id } = await context.params;
     const { response, refreshedTokens, shouldClearCookies } = await backendFetch(
@@ -104,7 +122,13 @@ export async function DELETE(
       });
     }
     return res;
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof BackendConfigError) {
+      return NextResponse.json(
+        { error: "Service is temporarily unavailable." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(
       { error: "Unable to delete address" },
       { status: 503 }

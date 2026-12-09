@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
 import {
+  BackendConfigError,
   backendFetch,
   clearAuthCookies,
   extractBackendError,
+  readJsonBody,
   safeParseJson,
   setAuthCookies,
   unwrapEnvelope,
+  verifyOrigin,
 } from "@/lib/api/backend";
 import { mapBackendAddress, mapBackendAddressList } from "@/lib/api/addresses";
+import { validateAddressPayload } from "@/lib/validation";
 
 export async function GET() {
   try {
@@ -40,7 +44,13 @@ export async function GET() {
       });
     }
     return res;
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof BackendConfigError) {
+      return NextResponse.json(
+        { error: "Service is temporarily unavailable." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(
       { error: "Unable to load addresses" },
       { status: 503 }
@@ -49,24 +59,30 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  try {
-    const body = await request.json();
-    const payload = {
-      fullName: String(body?.fullName ?? "").trim(),
-      phoneNumber: String(body?.phoneNumber ?? "").trim(),
-      street: String(body?.street ?? "").trim(),
-      city: String(body?.city ?? "").trim(),
-      state: String(body?.state ?? "").trim(),
-      country: String(body?.country ?? "Nigeria").trim() || "Nigeria",
-      postalCode: String(body?.postalCode ?? "").trim(),
-      isDefault: Boolean(body?.isDefault),
-    };
+  const originError = verifyOrigin(request);
+  if (originError) return originError;
 
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+
+  const body =
+    typeof parsed.data === "object" && parsed.data !== null
+      ? (parsed.data as Record<string, unknown>)
+      : {};
+  const validated = validateAddressPayload(body);
+  if (!validated.ok) {
+    return NextResponse.json(
+      { error: validated.error, fieldErrors: validated.fieldErrors },
+      { status: 400 }
+    );
+  }
+
+  try {
     const { response, refreshedTokens, shouldClearCookies } = await backendFetch(
       "/api/Address",
       {
         method: "POST",
-        body: JSON.stringify(payload),
+        body: JSON.stringify(validated.value),
       }
     );
 
@@ -95,7 +111,13 @@ export async function POST(request: Request) {
       });
     }
     return res;
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof BackendConfigError) {
+      return NextResponse.json(
+        { error: "Service is temporarily unavailable." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(
       { error: "Unable to save address" },
       { status: 503 }

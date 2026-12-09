@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import type { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 export const ACCESS_TOKEN_COOKIE = "cl_access_token";
 export const REFRESH_TOKEN_COOKIE = "cl_refresh_token";
@@ -15,9 +15,112 @@ export interface BackendFetchResult {
   shouldClearCookies: boolean;
 }
 
+export class BackendConfigError extends Error {
+  constructor() {
+    super("BACKEND_URL environment variable is not configured.");
+    this.name = "BackendConfigError";
+  }
+}
+
 export function getBackendUrl(): string {
-  const url = process.env.BACKEND_URL || "https://api.cloudlette.com.ng";
+  const url = process.env.BACKEND_URL?.trim();
+  if (!url) {
+    console.error("[backend] Missing required BACKEND_URL environment variable.");
+    throw new BackendConfigError();
+  }
   return url.replace(/\/+$/, "");
+}
+
+export function verifyOrigin(request: Request): NextResponse | null {
+  const originHeader = request.headers.get("origin");
+  const refererHeader = request.headers.get("referer");
+  const rawSource = originHeader || refererHeader;
+
+  if (!rawSource) {
+    return NextResponse.json(
+      { error: "Forbidden: missing request origin" },
+      { status: 403 }
+    );
+  }
+
+  let sourceOrigin: string;
+  try {
+    sourceOrigin = new URL(rawSource).origin;
+  } catch {
+    return NextResponse.json(
+      { error: "Forbidden: invalid request origin" },
+      { status: 403 }
+    );
+  }
+
+  const host =
+    request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const proto = request.headers.get("x-forwarded-proto") || "https";
+  const allowedOrigins = new Set<string>();
+
+  if (host) {
+    allowedOrigins.add(`https://${host}`);
+    allowedOrigins.add(`http://${host}`);
+    allowedOrigins.add(`${proto}://${host}`);
+  }
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (appUrl) {
+    try {
+      allowedOrigins.add(new URL(appUrl).origin);
+    } catch {
+      // Ignore malformed NEXT_PUBLIC_APP_URL
+    }
+  }
+
+  if (!allowedOrigins.has(sourceOrigin)) {
+    return NextResponse.json(
+      { error: "Forbidden: origin mismatch" },
+      { status: 403 }
+    );
+  }
+
+  return null;
+}
+
+const MAX_JSON_BODY_BYTES = 20 * 1024;
+
+export async function readJsonBody(
+  request: Request
+): Promise<{ ok: true; data: unknown } | { ok: false; response: NextResponse }> {
+  const contentType = request.headers.get("content-type") || "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Content-Type must be application/json" },
+        { status: 400 }
+      ),
+    };
+  }
+
+  const text = await request.text();
+  if (new TextEncoder().encode(text).length > MAX_JSON_BODY_BYTES) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Request body exceeds 20 KB limit" },
+        { status: 400 }
+      ),
+    };
+  }
+
+  try {
+    return { ok: true, data: text ? JSON.parse(text) : {} };
+  } catch {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Invalid JSON request body" },
+        { status: 400 }
+      ),
+    };
+  }
 }
 
 function getCookieOptions(maxAge?: number) {

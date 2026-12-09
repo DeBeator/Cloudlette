@@ -1,18 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { AccountSidebar } from "@/components/account/AccountSidebar";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
-import { USE_MOCK } from "@/api/config";
 import { useRequireAuth } from "@/lib/withAuth";
 import type { Address } from "@/lib/api/addresses";
 import {
+  NIGERIAN_STATES,
+  sanitizePhoneInput,
+  validateAddressPayload,
+} from "@/lib/validation";
+import {
   MapPin,
-  ArrowLeft,
   Plus,
   Pencil,
   Trash2,
@@ -38,7 +40,7 @@ const EMPTY_FORM: AddressFormState = {
   phoneNumber: "",
   street: "",
   city: "",
-  state: "",
+  state: "Lagos",
   country: "Nigeria",
   postalCode: "",
   isDefault: false,
@@ -49,7 +51,7 @@ export default function AddressesPage() {
   const { showToast } = useToast();
 
   const [addresses, setAddresses] = useState<Address[]>([]);
-  const [loading, setLoading] = useState(!USE_MOCK);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -57,7 +59,6 @@ export default function AddressesPage() {
   const [error, setError] = useState<string | null>(null);
 
   const loadAddresses = useCallback(async () => {
-    if (USE_MOCK) return;
     setLoading(true);
     setError(null);
     try {
@@ -76,7 +77,7 @@ export default function AddressesPage() {
   }, []);
 
   useEffect(() => {
-    if (!USE_MOCK && isAuthenticated) {
+    if (isAuthenticated) {
       void loadAddresses();
     }
   }, [isAuthenticated, loadAddresses]);
@@ -106,15 +107,24 @@ export default function AddressesPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
+    if (saving) return;
     setError(null);
+
+    const validated = validateAddressPayload(form as unknown as Record<string, unknown>);
+    if (!validated.ok) {
+      setError(validated.error);
+      showToast("Validation Error", validated.error);
+      return;
+    }
+
+    setSaving(true);
     try {
       const url = editingId ? `/api/addresses/${editingId}` : "/api/addresses";
       const method = editingId ? "PUT" : "POST";
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify(validated.value),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -189,43 +199,17 @@ export default function AddressesPage() {
               </div>
             </div>
 
-            {!USE_MOCK && (
-              <Button
-                type="button"
-                onClick={openCreateForm}
-                className="rounded-full px-5 py-2.5 bg-dark text-cream hover:bg-gold hover:text-dark text-xs font-semibold uppercase tracking-wider inline-flex items-center space-x-2"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add Address</span>
-              </Button>
-            )}
+            <Button
+              type="button"
+              onClick={openCreateForm}
+              className="rounded-full px-5 py-2.5 bg-dark text-cream hover:bg-gold hover:text-dark text-xs font-semibold uppercase tracking-wider inline-flex items-center space-x-2"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Address</span>
+            </Button>
           </div>
 
-          {USE_MOCK ? (
-            <div className="bg-white rounded-3xl p-8 sm:p-12 border border-blush/60 text-center max-w-md mx-auto space-y-4 shadow-xs">
-              <div className="w-14 h-14 rounded-full bg-cream mx-auto flex items-center justify-center text-gold border border-gold/20 shadow-xs">
-                <MapPin className="w-6 h-6 stroke-[1.8]" />
-              </div>
-              <h2 className="font-heading text-2xl font-bold text-dark">
-                Address management coming soon.
-              </h2>
-              <p className="text-xs sm:text-sm text-dark-muted font-light leading-relaxed">
-                You will soon be able to save and manage multiple delivery locations, default addresses, and pickup preferences here.
-              </p>
-              <div className="pt-2">
-                <Button
-                  asChild
-                  className="rounded-full px-6 py-2.5 bg-dark text-cream hover:bg-gold hover:text-dark text-xs font-semibold uppercase tracking-wider transition-colors shadow-sm inline-flex items-center space-x-2"
-                >
-                  <Link href="/account">
-                    <ArrowLeft className="w-4 h-4 mr-1.5" />
-                    <span>Back to Account</span>
-                  </Link>
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-6">
+          <div className="space-y-6">
               {error && (
                 <div role="alert" className="text-xs font-medium text-rose-600 bg-rose-50 p-3.5 rounded-xl border border-rose-200">
                   {error}
@@ -247,10 +231,13 @@ export default function AddressesPage() {
                       </label>
                       <Input
                         required
+                        autoComplete="name"
+                        enterKeyHint="next"
+                        maxLength={50}
                         value={form.fullName}
                         onChange={(e) => setForm({ ...form, fullName: e.target.value })}
                         placeholder="Amara Okafor"
-                        className="rounded-xl"
+                        className="rounded-xl text-base sm:text-sm"
                       />
                     </div>
                     <div className="space-y-1">
@@ -258,11 +245,18 @@ export default function AddressesPage() {
                         Phone Number
                       </label>
                       <Input
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        enterKeyHint="next"
+                        maxLength={14}
                         required
                         value={form.phoneNumber}
-                        onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })}
+                        onChange={(e) =>
+                          setForm({ ...form, phoneNumber: sanitizePhoneInput(e.target.value) })
+                        }
                         placeholder="08012345678"
-                        className="rounded-xl"
+                        className="rounded-xl text-base sm:text-sm"
                       />
                     </div>
                   </div>
@@ -272,10 +266,14 @@ export default function AddressesPage() {
                     </label>
                     <Input
                       required
+                      autoComplete="street-address"
+                      enterKeyHint="next"
+                      minLength={3}
+                      maxLength={120}
                       value={form.street}
                       onChange={(e) => setForm({ ...form, street: e.target.value })}
                       placeholder="14 Admiralty Way, Lekki Phase 1"
-                      className="rounded-xl"
+                      className="rounded-xl text-base sm:text-sm"
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -285,23 +283,33 @@ export default function AddressesPage() {
                       </label>
                       <Input
                         required
+                        autoComplete="address-level2"
+                        enterKeyHint="next"
+                        minLength={2}
+                        maxLength={60}
                         value={form.city}
                         onChange={(e) => setForm({ ...form, city: e.target.value })}
                         placeholder="Lagos"
-                        className="rounded-xl"
+                        className="rounded-xl text-base sm:text-sm"
                       />
                     </div>
                     <div className="space-y-1">
                       <label className="text-xs font-semibold uppercase tracking-wider text-dark block">
                         State
                       </label>
-                      <Input
+                      <select
                         required
+                        autoComplete="address-level1"
                         value={form.state}
                         onChange={(e) => setForm({ ...form, state: e.target.value })}
-                        placeholder="Lagos"
-                        className="rounded-xl"
-                      />
+                        className="w-full h-11 bg-white border border-blush/60 rounded-xl px-3 text-base sm:text-sm text-dark focus:outline-none focus:border-gold"
+                      >
+                        {NIGERIAN_STATES.map((st) => (
+                          <option key={st} value={st}>
+                            {st}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                     <div className="space-y-1">
                       <label className="text-xs font-semibold uppercase tracking-wider text-dark block">
@@ -309,10 +317,13 @@ export default function AddressesPage() {
                       </label>
                       <Input
                         required
+                        autoComplete="country-name"
+                        enterKeyHint="next"
+                        maxLength={60}
                         value={form.country}
                         onChange={(e) => setForm({ ...form, country: e.target.value })}
                         placeholder="Nigeria"
-                        className="rounded-xl"
+                        className="rounded-xl text-base sm:text-sm"
                       />
                     </div>
                     <div className="space-y-1">
@@ -320,10 +331,19 @@ export default function AddressesPage() {
                         Postal Code
                       </label>
                       <Input
+                        inputMode="numeric"
+                        autoComplete="postal-code"
+                        enterKeyHint="done"
+                        maxLength={10}
                         value={form.postalCode}
-                        onChange={(e) => setForm({ ...form, postalCode: e.target.value })}
+                        onChange={(e) =>
+                          setForm({
+                            ...form,
+                            postalCode: e.target.value.replace(/\D/g, "").slice(0, 10),
+                          })
+                        }
                         placeholder="105102"
-                        className="rounded-xl"
+                        className="rounded-xl text-base sm:text-sm"
                       />
                     </div>
                   </div>
@@ -446,7 +466,6 @@ export default function AddressesPage() {
                 </div>
               )}
             </div>
-          )}
         </div>
       </div>
     </FadeInSection>

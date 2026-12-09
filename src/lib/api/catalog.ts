@@ -62,6 +62,24 @@ async function fetchImagesSafe(productId: string): Promise<unknown[]> {
   }
 }
 
+export async function getSitemapCatalog(): Promise<{
+  categories: Category[];
+  productSlugs: string[];
+}> {
+  const [rawCategories, rawProducts] = await Promise.all([
+    fetchRawCategories(),
+    fetchJsonList<BackendProduct>("/api/product"),
+  ]);
+
+  const activeProducts = rawProducts.filter((p) => p.isActive !== false);
+  const slugById = deriveProductSlugs(activeProducts);
+
+  return {
+    categories: rawCategories.map(mapBackendCategory),
+    productSlugs: activeProducts.map((p) => slugById.get(p.id) ?? p.id),
+  };
+}
+
 export async function getLiveProducts(): Promise<Product[]> {
   const [rawCategories, rawProducts] = await Promise.all([
     fetchRawCategories(),

@@ -4,10 +4,12 @@ import { proxyAdminRequest } from "@/lib/api/admin-proxy";
 import {
   backendFetch,
   extractBackendError,
+  readJsonBody,
   safeParseJson,
   setAuthCookies,
   unwrapEnvelope,
 } from "@/lib/api/backend";
+import { validateBoundedText, validatePrice } from "@/lib/validation";
 import {
   mapBackendProduct,
   slugify,
@@ -108,29 +110,69 @@ export async function PUT(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { id } = await context.params;
-  const body = await request.json();
-  const payload = {
-    id,
-    categoryId: body?.categoryId,
-    name: String(body?.name ?? "").trim(),
-    description: String(body?.description ?? "").trim(),
-    price: Number(body?.price ?? 0),
-    isActive: Boolean(body?.isActive ?? true),
-  };
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) return parsed.response;
 
-  return proxyAdminRequest(`/api/Product/${encodeURIComponent(id)}`, {
-    method: "PUT",
-    body: JSON.stringify(payload),
-  });
+  const { id } = await context.params;
+  const body =
+    typeof parsed.data === "object" && parsed.data !== null
+      ? (parsed.data as Record<string, unknown>)
+      : {};
+
+  const nameRes = validateBoundedText(body.name, "Product name", 1, 120);
+  if (!nameRes.ok) {
+    return NextResponse.json(
+      { error: nameRes.error, fieldErrors: { name: nameRes.error } },
+      { status: 400 }
+    );
+  }
+  const descRes = validateBoundedText(body.description ?? "", "Description", 0, 2000);
+  if (!descRes.ok) {
+    return NextResponse.json(
+      { error: descRes.error, fieldErrors: { description: descRes.error } },
+      { status: 400 }
+    );
+  }
+  const priceRes = validatePrice(body.price);
+  if (!priceRes.ok) {
+    return NextResponse.json(
+      { error: priceRes.error, fieldErrors: { price: priceRes.error } },
+      { status: 400 }
+    );
+  }
+  const categoryId = typeof body.categoryId === "string" ? body.categoryId.trim() : "";
+  if (!categoryId) {
+    return NextResponse.json(
+      { error: "Category is required.", fieldErrors: { categoryId: "Category is required." } },
+      { status: 400 }
+    );
+  }
+
+  return proxyAdminRequest(
+    `/api/Product/${encodeURIComponent(id)}`,
+    {
+      method: "PUT",
+      body: JSON.stringify({
+        id,
+        categoryId,
+        name: nameRes.value,
+        description: descRes.value,
+        price: priceRes.value,
+        isActive: Boolean(body.isActive ?? true),
+      }),
+    },
+    request
+  );
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  return proxyAdminRequest(`/api/Product/${encodeURIComponent(id)}`, {
-    method: "DELETE",
-  });
+  return proxyAdminRequest(
+    `/api/Product/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+    request
+  );
 }

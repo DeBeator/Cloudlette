@@ -4,8 +4,7 @@ import { useState, useEffect, use, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { USE_MOCK } from "@/api/config";
-import { getProductById, Product } from "@/lib/mock-data";
+import type { Product } from "@/types";
 import { useToast } from "@/components/ui/toast";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import { Button } from "@/components/ui/button";
@@ -54,7 +53,7 @@ export default function EditProductPage(props: {
   const router = useRouter();
   const { showToast } = useToast();
 
-  const [loading, setLoading] = useState(!USE_MOCK);
+  const [loading, setLoading] = useState(true);
   const [savingProduct, setSavingProduct] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deletingProduct, setDeletingProduct] = useState(false);
@@ -71,7 +70,6 @@ export default function EditProductPage(props: {
   const [imageEntries, setImageEntries] = useState<ImageEntry[]>([]);
 
   const loadLiveProduct = useCallback(async () => {
-    if (USE_MOCK) return;
     setLoading(true);
     try {
       const res = await fetch(`/api/admin/products/${params.id}`);
@@ -113,30 +111,8 @@ export default function EditProductPage(props: {
   }, [params.id, showToast]);
 
   useEffect(() => {
-    if (USE_MOCK) {
-      const existing = getProductById(params.id);
-      if (existing) {
-        setProduct(existing);
-        setName(existing.name);
-        setCategoryId(existing.category);
-        setDescription(existing.description);
-        setPrice(existing.price.toString());
-        setVariants(
-          existing.variants.map((v, i) => ({
-            id: v.id || `var-${i}`,
-            color: v.color,
-            size: v.size || "",
-            price: String(v.price ?? existing.price),
-            stockQty: v.stockQty ?? 5,
-            sku: v.sku || "",
-          }))
-        );
-      }
-      return;
-    }
-
     void loadLiveProduct();
-  }, [params.id, loadLiveProduct]);
+  }, [loadLiveProduct]);
 
   const handleAddVariant = () => {
     const nextId = `new-${Date.now()}`;
@@ -165,7 +141,6 @@ export default function EditProductPage(props: {
   };
 
   const handleSaveVariant = async (v: VariantInput) => {
-    if (USE_MOCK) return;
     try {
       const url = v.isNew
         ? "/api/admin/variants"
@@ -209,7 +184,7 @@ export default function EditProductPage(props: {
   };
 
   const handleRemoveVariant = async (v: VariantInput) => {
-    if (USE_MOCK || v.isNew) {
+    if (v.isNew) {
       setVariants((prev) => prev.filter((item) => item.id !== v.id));
       return;
     }
@@ -233,7 +208,6 @@ export default function EditProductPage(props: {
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (USE_MOCK) return;
     const files = Array.from(e.target.files || []);
     e.target.value = "";
     if (files.length === 0) return;
@@ -284,7 +258,6 @@ export default function EditProductPage(props: {
   };
 
   const handleDeleteImage = async (imageId: string) => {
-    if (USE_MOCK) return;
     try {
       const res = await fetch(
         `/api/admin/products/${params.id}/images/${imageId}`,
@@ -309,15 +282,6 @@ export default function EditProductPage(props: {
 
     if (!name.trim() || !price) {
       showToast("Validation Error", "Product name and price are required.");
-      return;
-    }
-
-    if (USE_MOCK) {
-      showToast(
-        "Preview changes only",
-        "Product changes are not persisted until the administrative API is connected."
-      );
-      router.push("/admin/products");
       return;
     }
 
@@ -352,7 +316,6 @@ export default function EditProductPage(props: {
   };
 
   const handleDeleteProduct = async () => {
-    if (USE_MOCK) return;
     setDeletingProduct(true);
     try {
       const res = await fetch(`/api/admin/products/${params.id}`, {
@@ -423,17 +386,15 @@ export default function EditProductPage(props: {
           </h1>
         </div>
 
-        {!USE_MOCK && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setConfirmDeleteOpen(true)}
-            className="rounded-full border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold px-4"
-          >
-            <Trash2 className="w-3.5 h-3.5 mr-1.5" />
-            Delete Product
-          </Button>
-        )}
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setConfirmDeleteOpen(true)}
+          className="rounded-full border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold px-4"
+        >
+          <Trash2 className="w-3.5 h-3.5 mr-1.5" />
+          Delete Product
+        </Button>
       </div>
 
       {confirmDeleteOpen && (
@@ -489,19 +450,11 @@ export default function EditProductPage(props: {
                 onChange={(e) => setCategoryId(e.target.value)}
                 className="w-full bg-white border border-blush/60 rounded-xl px-4 py-3 text-sm text-dark font-medium focus:outline-none focus:border-gold cursor-pointer"
               >
-                {USE_MOCK ? (
-                  <>
-                    <option value="bag">Bag</option>
-                    <option value="shoe">Shoe</option>
-                    <option value="top">Top</option>
-                  </>
-                ) : (
-                  categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))
-                )}
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -589,20 +542,18 @@ export default function EditProductPage(props: {
                 JPEG, PNG, or WEBP up to 5MB each
               </p>
             </div>
-            {!USE_MOCK && (
-              <label className="inline-flex items-center space-x-2 px-4 py-2 rounded-full border border-gold text-xs font-semibold text-dark cursor-pointer hover:bg-gold/10">
-                <UploadCloud className="w-4 h-4" />
-                <span>{uploadingImages ? "Uploading..." : "Upload Images"}</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  multiple
-                  disabled={uploadingImages}
-                  onChange={handleImageUpload}
-                  className="hidden"
-                />
-              </label>
-            )}
+            <label className="inline-flex items-center space-x-2 px-4 py-2 rounded-full border border-gold text-xs font-semibold text-dark cursor-pointer hover:bg-gold/10">
+              <UploadCloud className="w-4 h-4" />
+              <span>{uploadingImages ? "Uploading..." : "Upload Images"}</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                disabled={uploadingImages}
+                onChange={handleImageUpload}
+                className="hidden"
+              />
+            </label>
           </div>
 
           {imageEntries.length > 0 && (
@@ -723,16 +674,14 @@ export default function EditProductPage(props: {
                     />
                   </div>
                   <div className="sm:col-span-2 flex items-center justify-end space-x-1">
-                    {!USE_MOCK && (
-                      <button
-                        type="button"
-                        onClick={() => handleSaveVariant(v)}
-                        className="p-2 text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors"
-                        title="Save variant"
-                      >
-                        <Save className="h-4 w-4" />
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleSaveVariant(v)}
+                      className="p-2 text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors"
+                      title="Save variant"
+                    >
+                      <Save className="h-4 w-4" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleRemoveVariant(v)}

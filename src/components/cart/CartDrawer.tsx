@@ -8,7 +8,6 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { X, Trash2, Plus, Minus, ShoppingBag, ArrowRight, AlertTriangle } from "lucide-react";
 import { useCartStore, CartItem } from "@/store/useCartStore";
 import { formatPrice } from "@/lib/format";
-import { getProductById } from "@/lib/mock-data";
 import { Button } from "@/components/ui/button";
 
 export function CartDrawer() {
@@ -165,22 +164,9 @@ function CartItemRow({
   updateQty: (id: string, qty: number) => void;
   removeItem: (id: string) => void;
 }) {
-  // Stock validation against live product variant stock
-  const product = getProductById(item.productId);
-  const variant = product?.variants.find(
-    (v) => v.id === item.variantId || v.sku === item.variantId
-  );
-  const availableStock = variant ? variant.stockQty : 99;
-
-  // Cap quantity if exceeds stock
-  useEffect(() => {
-    if (availableStock >= 0 && item.quantity > availableStock) {
-      updateQty(item.id, Math.max(0, availableStock));
-    }
-  }, [availableStock, item.quantity, item.id, updateQty]);
-
-  const isLowOrCapped = availableStock > 0 && item.quantity >= availableStock;
-  const isOutOfStock = availableStock === 0;
+  const availableStock = 99;
+  const isLowOrCapped = false;
+  const isOutOfStock = false;
 
   return (
     <div className="pt-4 first:pt-0 flex space-x-4 items-start">

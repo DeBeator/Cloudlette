@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 import { useRequireAuth } from "@/lib/withAuth";
-import { getMockOrders, formatDate } from "@/lib/mock-orders";
-import { formatPrice } from "@/lib/mock-data";
-import { USE_MOCK } from "@/api/config";
+import { formatDate, formatPrice } from "@/lib/format";
 import { useOrders } from "@/hooks/useOrders";
 import { AccountSidebar } from "@/components/account/AccountSidebar";
 import { StatusBadge } from "@/components/account/StatusBadge";
@@ -14,43 +12,16 @@ import { Package, ArrowRight, ShoppingBag, Loader2 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-interface OrderSummaryView {
-  id: string;
-  orderNumber: string;
-  date: string;
-  status: "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
-  total: number;
-  items: { name: string; qty: number }[];
-}
-
 export default function OrdersListPage() {
   useRequireAuth();
-  const { data: liveOrders, loading, error } = useOrders();
+  const { data: orders, loading, error } = useOrders();
 
-  const orders: OrderSummaryView[] = USE_MOCK
-    ? getMockOrders().map((o) => ({
-        id: o.id,
-        orderNumber: o.id,
-        date: o.date,
-        status: o.status,
-        total: o.total,
-        items: o.items.map((i) => ({ name: i.name, qty: i.quantity })),
-      }))
-    : liveOrders.map((o) => ({
-        id: o.id,
-        orderNumber: o.orderNumber || o.id,
-        date: o.date,
-        status: o.status,
-        total: o.total,
-        items: o.items.map((i) => ({ name: i.name, qty: i.qty })),
-      }));
+  const getItemsSummary = (items: { name: string; qty: number }[]): string => {
+    if (!items || items.length === 0) return "No items";
+    const totalQty = items.reduce((acc, item) => acc + item.qty, 0);
+    const firstName = items[0].name;
 
-  const getItemsSummary = (order: OrderSummaryView): string => {
-    if (!order.items || order.items.length === 0) return "No items";
-    const totalQty = order.items.reduce((acc, item) => acc + item.qty, 0);
-    const firstName = order.items[0].name;
-
-    if (order.items.length === 1 && totalQty === 1) {
+    if (items.length === 1 && totalQty === 1) {
       return `1 item — ${firstName}`;
     }
 
@@ -80,13 +51,13 @@ export default function OrdersListPage() {
             </div>
           </div>
 
-          {!USE_MOCK && error && (
+          {error && (
             <div role="alert" className="text-xs font-medium text-rose-600 bg-rose-50 p-3.5 rounded-xl border border-rose-200">
-              {error}
+              We&apos;re having trouble loading this. Please try again.
             </div>
           )}
 
-          {!USE_MOCK && loading ? (
+          {loading ? (
             <div className="bg-white rounded-3xl p-10 border border-blush/60 flex items-center justify-center">
               <Loader2 className="w-6 h-6 animate-spin text-gold" />
             </div>
@@ -98,7 +69,7 @@ export default function OrdersListPage() {
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center gap-3">
                         <span className="bg-gold/15 text-gold-hover font-mono px-3 py-1 rounded-full text-xs font-bold border border-gold/30">
-                          {order.orderNumber}
+                          {order.orderNumber || order.id}
                         </span>
                         <StatusBadge status={order.status} />
                         <span className="text-xs text-dark-muted font-light">
@@ -106,7 +77,7 @@ export default function OrdersListPage() {
                         </span>
                       </div>
                       <p className="text-xs sm:text-sm text-dark font-medium leading-relaxed">
-                        {getItemsSummary(order)}
+                        {getItemsSummary(order.items)}
                       </p>
                     </div>
 
@@ -146,7 +117,7 @@ export default function OrdersListPage() {
                   You haven&apos;t placed any orders yet
                 </h3>
                 <p className="text-xs text-dark-muted font-light">
-                  Explore our luxury collection of bags, shoes, and tops to place your first order.
+                  Explore our collection of bags, shoes, and tops to place your first order.
                 </p>
               </div>
               <Button

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { USE_MOCK } from "@/api/config";
 import { formatPrice } from "@/lib/format";
 import { useToast } from "@/components/ui/toast";
 import { FadeInSection } from "@/components/animations/FadeInSection";
@@ -22,7 +21,7 @@ export default function AdminShippingZonesPage() {
   const { showToast } = useToast();
 
   const [zones, setZones] = useState<AdminShippingZone[]>([]);
-  const [loading, setLoading] = useState(!USE_MOCK);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const [showForm, setShowForm] = useState(false);
@@ -32,7 +31,6 @@ export default function AdminShippingZonesPage() {
   const [estimatedDeliveryTime, setEstimatedDeliveryTime] = useState("");
 
   const loadZones = useCallback(async () => {
-    if (USE_MOCK) return;
     setLoading(true);
     try {
       const res = await fetch("/api/admin/shipping-zones");
@@ -129,24 +127,6 @@ export default function AdminShippingZonesPage() {
       );
     }
   };
-
-  if (USE_MOCK) {
-    return (
-      <FadeInSection className="space-y-6">
-        <div>
-          <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-gold-hover block">
-            DELIVERY SETTINGS
-          </span>
-          <h1 className="font-heading text-3xl font-normal text-dark">
-            Shipping Zones
-          </h1>
-        </div>
-        <div className="bg-white rounded-3xl p-8 border border-blush/60 text-xs text-dark-muted">
-          Shipping zone management is active in live mode (`NEXT_PUBLIC_API_MODE=live`).
-        </div>
-      </FadeInSection>
-    );
-  }
 
   return (
     <FadeInSection className="space-y-6">

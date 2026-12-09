@@ -1,33 +1,47 @@
 import { NextResponse } from "next/server";
 import {
+  BackendConfigError,
   backendFetch,
   clearAuthCookies,
   extractBackendError,
+  readJsonBody,
   safeParseJson,
+  verifyOrigin,
 } from "@/lib/api/backend";
 import { fetchServerCartResponse } from "@/lib/api/cart-server";
+import { validateCartQuantity } from "@/lib/validation";
 
 export async function PUT(
   request: Request,
   context: { params: Promise<{ itemId: string }> }
 ) {
+  const originError = verifyOrigin(request);
+  if (originError) return originError;
+
+  const parsed = await readJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+
+  const { itemId } = await context.params;
+  const body =
+    typeof parsed.data === "object" && parsed.data !== null
+      ? (parsed.data as Record<string, unknown>)
+      : {};
+  const qtyRes = validateCartQuantity(body.quantity ?? body.qty);
+
+  if (!itemId || !qtyRes.ok) {
+    const errMsg = !qtyRes.ok ? qtyRes.error : "Valid cartItemId is required";
+    return NextResponse.json(
+      { error: errMsg, fieldErrors: { quantity: errMsg } },
+      { status: 400 }
+    );
+  }
+
   try {
-    const { itemId } = await context.params;
-    const body = await request.json();
-    const quantity = Number(body?.quantity ?? body?.qty ?? 0);
-
-    if (!itemId || !Number.isFinite(quantity) || quantity < 1) {
-      return NextResponse.json(
-        { error: "Valid cartItemId and quantity >= 1 are required" },
-        { status: 400 }
-      );
-    }
-
     const { response, refreshedTokens, shouldClearCookies } = await backendFetch(
       `/api/Cart/items/${encodeURIComponent(itemId)}`,
       {
         method: "PUT",
-        body: JSON.stringify({ cartItemId: itemId, quantity }),
+        body: JSON.stringify({ cartItemId: itemId, quantity: qtyRes.value }),
       }
     );
 
@@ -48,7 +62,13 @@ export async function PUT(
     }
 
     return await fetchServerCartResponse(refreshedTokens);
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof BackendConfigError) {
+      return NextResponse.json(
+        { error: "Service is temporarily unavailable." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(
       { error: "Unable to update cart item" },
       { status: 503 }
@@ -57,9 +77,12 @@ export async function PUT(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ itemId: string }> }
 ) {
+  const originError = verifyOrigin(request);
+  if (originError) return originError;
+
   try {
     const { itemId } = await context.params;
     const { response, refreshedTokens, shouldClearCookies } = await backendFetch(
@@ -84,7 +107,13 @@ export async function DELETE(
     }
 
     return await fetchServerCartResponse(refreshedTokens);
-  } catch {
+  } catch (err: unknown) {
+    if (err instanceof BackendConfigError) {
+      return NextResponse.json(
+        { error: "Service is temporarily unavailable." },
+        { status: 500 }
+      );
+    }
     return NextResponse.json(
       { error: "Unable to remove cart item" },
       { status: 503 }

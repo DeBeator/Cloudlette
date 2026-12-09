@@ -8,7 +8,7 @@ import { ProductCard } from "@/components/shop/ProductCard";
 import { ProductListCard } from "@/components/shop/ProductListCard";
 import { ProductCardSkeleton } from "@/components/shop/ProductCardSkeleton";
 import { FadeInSection } from "@/components/animations/FadeInSection";
-import { getColorHex } from "@/lib/mock-data";
+import { getColorHex } from "@/lib/colors";
 import { SlidersHorizontal, X, RotateCcw, Check, Search, Grid2X2, List } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/types";
@@ -752,11 +752,8 @@ export function ShopCatalog({
             </div>
           ) : error ? (
             <div className="text-center py-20 bg-cream/20 rounded-2xl border border-blush/40 p-8 space-y-3" role="alert">
-              <p className="text-dark font-semibold text-base">We couldn&apos;t load the catalog.</p>
-              <p className="text-dark-muted text-xs font-light">
-                {error === "The catalog service has not been configured for this deployment."
-                  ? "This storefront is awaiting catalog service configuration. Please try again later."
-                  : "Please check your connection and try again shortly."}
+              <p className="text-dark font-semibold text-base">
+                We&apos;re having trouble loading this. Please try again.
               </p>
               <button
                 type="button"
@@ -765,6 +762,13 @@ export function ShopCatalog({
               >
                 Try again
               </button>
+            </div>
+          ) : products.length === 0 ? (
+            <div className="text-center py-20 bg-cream/20 rounded-2xl border border-blush/40 p-8 space-y-3">
+              <p className="text-dark font-semibold text-base">No products yet</p>
+              <p className="text-dark-muted text-xs font-light">
+                New pieces will appear here as soon as they are published.
+              </p>
             </div>
           ) : filteredProducts.length === 0 ? (
             <div className="text-center py-20 bg-cream/20 rounded-2xl border border-blush/40 p-8 space-y-3">

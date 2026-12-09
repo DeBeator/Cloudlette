@@ -1,4 +1,4 @@
-import { getColorHex } from "@/lib/mock-data";
+import { getColorHex } from "@/lib/colors";
 import type { Category, Product, ProductVariant } from "@/types";
 
 export interface BackendCategory {
