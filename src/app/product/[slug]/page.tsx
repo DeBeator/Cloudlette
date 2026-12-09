@@ -1,5 +1,7 @@
 import { Metadata } from "next";
 import { getProductBySlug } from "@/lib/mock-data";
+import { USE_MOCK } from "@/api/config";
+import { getLiveProductBySlug } from "@/lib/api/catalog";
 import { ProductDetailClient } from "./ProductDetailClient";
 
 interface ProductPageProps {
@@ -8,7 +10,14 @@ interface ProductPageProps {
 
 export async function generateMetadata(props: ProductPageProps): Promise<Metadata> {
   const params = await props.params;
-  const product = getProductBySlug(params.slug);
+  let product = USE_MOCK ? getProductBySlug(params.slug) : undefined;
+  if (!USE_MOCK) {
+    try {
+      product = (await getLiveProductBySlug(params.slug)) ?? undefined;
+    } catch {
+      product = undefined;
+    }
+  }
 
   if (!product) {
     return {

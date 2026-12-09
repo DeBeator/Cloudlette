@@ -186,12 +186,18 @@ function CartItemRow({
     <div className="pt-4 first:pt-0 flex space-x-4 items-start">
       {/* Square Product Image */}
       <div className="relative w-20 aspect-square rounded-lg overflow-hidden bg-cream-light border border-blush/50 flex-shrink-0">
-        <Image
-          src={item.image}
-          alt={item.name}
-          fill
-          className="object-cover object-center"
-        />
+        {item.image ? (
+          <Image
+            src={item.image}
+            alt={item.name}
+            fill
+            className="object-cover object-center"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-dark-muted">
+            <ShoppingBag className="w-6 h-6 opacity-40" aria-hidden="true" />
+          </div>
+        )}
       </div>
 
       {/* Details */}

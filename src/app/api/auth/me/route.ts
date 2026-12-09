@@ -1,33 +1,61 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-
-// TODO: update BACKEND_URL env var to point to api.cloudlette.com when backend is live
-const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:5000";
+import {
+  ACCESS_TOKEN_COOKIE,
+  REFRESH_TOKEN_COOKIE,
+  backendFetch,
+  clearAuthCookies,
+  extractBackendError,
+  safeParseJson,
+  setAuthCookies,
+} from "@/lib/api/backend";
+import { mapBackendUser } from "@/lib/api/auth-user";
 
 export async function GET() {
   const cookieStore = await cookies();
-  const token = cookieStore.get("auth_token")?.value;
+  const hasAccess = Boolean(cookieStore.get(ACCESS_TOKEN_COOKIE)?.value);
+  const hasRefresh = Boolean(cookieStore.get(REFRESH_TOKEN_COOKIE)?.value);
 
-  if (!token) {
+  if (!hasAccess && !hasRefresh) {
     return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
   }
 
   try {
-    const backendRes = await fetch(`${BACKEND_URL}/auth/me`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Cookie: `auth_token=${token}`,
-      },
-    });
+    const { response: backendRes, refreshedTokens, shouldClearCookies } =
+      await backendFetch("/api/Auth/me", { method: "GET" });
 
-    if (!backendRes.ok) {
+    const data = await safeParseJson(backendRes);
+    const isEnvelopeFailure =
+      typeof data === "object" &&
+      data !== null &&
+      "success" in data &&
+      (data as { success?: unknown }).success === false;
+
+    if (!backendRes.ok || isEnvelopeFailure) {
+      const res = NextResponse.json(
+        { error: extractBackendError(data, backendRes.status) || "Unauthenticated" },
+        { status: 401 }
+      );
+      if (shouldClearCookies) {
+        clearAuthCookies(res);
+      }
+      return res;
+    }
+
+    const user = mapBackendUser(data);
+    if (!user) {
       return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
     }
 
-    const data = await backendRes.json();
-    return NextResponse.json({ user: data.user }, { status: 200 });
+    const res = NextResponse.json({ user }, { status: 200 });
+    if (refreshedTokens?.accessToken) {
+      setAuthCookies(res, {
+        accessToken: refreshedTokens.accessToken,
+        refreshToken: refreshedTokens.refreshToken,
+      });
+    }
+    return res;
   } catch {
-    // Graceful 401 response when backend is offline/unreachable
     return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
   }
 }

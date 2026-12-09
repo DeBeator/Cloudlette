@@ -17,7 +17,8 @@ interface AuthStore {
     fullName: string,
     email: string,
     phone: string,
-    password: string
+    password: string,
+    confirmPassword?: string
   ) => Promise<void>;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
@@ -58,14 +59,21 @@ export const useAuthStore = create<AuthStore>((set) => ({
     fullName: string,
     email: string,
     phone: string,
-    password: string
+    password: string,
+    confirmPassword?: string
   ) => {
     set({ isLoading: true });
     try {
       const response = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fullName, email, phone, password }),
+        body: JSON.stringify({
+          fullName,
+          email,
+          phone,
+          password,
+          confirmPassword: confirmPassword ?? password,
+        }),
       });
 
       const data = await response.json();

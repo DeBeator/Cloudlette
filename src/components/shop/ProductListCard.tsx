@@ -29,7 +29,7 @@ export function ProductListCard({ product }: { product: Product }) {
       name: product.name,
       category: product.category,
       price: variant.price,
-      image: product.images[0],
+      image: product.images[0] || "",
       color: variant.color,
       size: variant.size,
       quantity: 1,
@@ -40,7 +40,13 @@ export function ProductListCard({ product }: { product: Product }) {
   return (
     <article className="grid grid-cols-[7rem_1fr] gap-4 rounded-3xl border border-brand-beige bg-white p-3 sm:grid-cols-[11rem_1fr] sm:gap-6 sm:p-4">
       <Link href={`/product/${product.slug}`} className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-brand-beige/30">
-        <Image src={product.images[0]} alt={product.name} fill sizes="(max-width: 640px) 7rem, 11rem" className="object-cover" />
+        {product.images[0] ? (
+          <Image src={product.images[0]} alt={product.name} fill sizes="(max-width: 640px) 7rem, 11rem" className="object-cover" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-brand-beige/40 text-brand-taupe-dark">
+            <ShoppingBag className="w-8 h-8 opacity-40" aria-hidden="true" />
+          </div>
+        )}
       </Link>
       <div className="flex min-w-0 flex-col justify-between gap-3 py-1">
         <div className="space-y-1.5">

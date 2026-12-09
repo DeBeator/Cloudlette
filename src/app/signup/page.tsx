@@ -63,7 +63,7 @@ function SignupForm() {
     setLoading(true);
 
     try {
-      await signup(fullName, email, phone, password);
+      await signup(fullName, email, phone, password, confirmPassword);
       router.push(getSafeRedirect(redirect));
     } catch (err: any) {
       setError(err.message || "Failed to create account. Please try again.");

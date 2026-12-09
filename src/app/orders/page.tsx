@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRequireAuth } from "@/lib/withAuth";
 import { getMockOrders, formatDate, MockOrder } from "@/lib/mock-orders";
+import { USE_MOCK } from "@/api/config";
 import { formatPrice } from "@/lib/mock-data";
 import { AccountSidebar } from "@/components/account/AccountSidebar";
 import { StatusBadge } from "@/components/account/StatusBadge";
@@ -16,7 +17,7 @@ export default function OrdersListPage() {
   useRequireAuth();
 
   // TODO: replace mock orders with GET /api/orders (authenticated)
-  const orders = getMockOrders();
+  const orders = USE_MOCK ? getMockOrders() : [];
 
   const getItemsSummary = (order: MockOrder): string => {
     if (!order.items || order.items.length === 0) return "No items";

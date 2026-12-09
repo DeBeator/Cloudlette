@@ -22,7 +22,7 @@ function CartLine({ item }: { item: CartItem }) {
 
   return (
     <li className="flex gap-4 border-b border-blush/40 py-5 first:pt-0 sm:gap-6">
-      <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-2xl bg-cream-light sm:h-28 sm:w-24"><Image src={item.image} alt={item.name} fill sizes="96px" className="object-cover" /></div>
+      <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-2xl bg-cream-light sm:h-28 sm:w-24">{item.image ? <Image src={item.image} alt={item.name} fill sizes="96px" className="object-cover" /> : <div className="w-full h-full flex items-center justify-center text-dark-muted"><ShoppingBag className="w-6 h-6 opacity-40" aria-hidden="true" /></div>}</div>
       <div className="min-w-0 flex-1 space-y-2">
         <div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-dark-muted">{item.category}</p><h2 className="font-heading text-lg font-bold text-dark">{item.name}</h2><p className="text-xs text-dark-muted">{item.color}{item.size ? ` · ${item.size}` : ""}</p></div><button type="button" onClick={() => removeItem(item.id)} className="rounded-full p-2 text-dark-muted hover:bg-rose-50 hover:text-rose-700" aria-label={`Remove ${item.name} from cart`}><Trash2 className="h-4 w-4" aria-hidden="true" /></button></div>
         {available === 0 ? <p className="text-xs font-semibold text-rose-700">This variant is no longer available and will be removed.</p> : null}

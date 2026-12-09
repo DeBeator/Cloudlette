@@ -39,7 +39,7 @@ export function ProductCard({ product, badge }: ProductCardProps) {
       name: product.name,
       category: product.category,
       price: defaultVariant.price,
-      image: product.images[0],
+      image: product.images[0] || "",
       size: defaultVariant.size,
       color: defaultVariant.color,
       quantity: 1,
@@ -70,13 +70,19 @@ export function ProductCard({ product, badge }: ProductCardProps) {
       <div className="relative aspect-[3/4] w-full bg-brand-beige/30 overflow-hidden">
         <Link href={`/product/${product.slug}`} className="block absolute inset-0" aria-label={`View ${product.name}`}>
         {/* Product Image */}
-        <Image
-          src={product.images[0]}
-          alt={product.name}
-          fill
-          sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 20vw"
-          className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
-        />
+        {product.images[0] ? (
+          <Image
+            src={product.images[0]}
+            alt={product.name}
+            fill
+            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 20vw"
+            className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-brand-beige/40 text-brand-taupe-dark">
+            <ShoppingBag className="w-10 h-10 opacity-40" aria-hidden="true" />
+          </div>
+        )}
 
         </Link>
         {/* Independent controls must not be nested inside the product link. */}

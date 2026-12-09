@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRequireAuth } from "@/lib/withAuth";
 import { getMockOrderById, formatDate, MockOrder } from "@/lib/mock-orders";
+import { USE_MOCK } from "@/api/config";
 import { formatPrice } from "@/lib/mock-data";
 import { StatusBadge } from "@/components/account/StatusBadge";
 import { FadeInSection } from "@/components/animations/FadeInSection";
@@ -108,7 +109,7 @@ export default function OrderDetailPage(
   useRequireAuth();
 
   // TODO: replace mock data with GET /api/orders/:id
-  const order = getMockOrderById(params.id);
+  const order = USE_MOCK ? getMockOrderById(params.id) : undefined;
 
   if (!order) {
     return (

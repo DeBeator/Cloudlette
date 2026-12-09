@@ -173,7 +173,7 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
         name: product.name,
         category: product.category,
         price: selectedVariant.price,
-        image: product.images[0],
+        image: product.images[0] || "",
         size: selectedVariant.size,
         color: selectedVariant.color,
         quantity: quantity,
@@ -303,22 +303,35 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
           {/* Left Column: 2-Column Image Grid (Stacked, 1 col on mobile) */}
           <div className="lg:col-span-7 xl:col-span-7">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {product.images.map((imgUrl, idx) => (
-                <div
-                  key={idx}
-                  className="relative aspect-square w-full rounded-2xl overflow-hidden bg-cream-light border border-blush/50 shadow-xs"
-                >
-                  <Image
-                    src={imgUrl}
-                    alt={`${product.name} view ${idx + 1}`}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 32vw"
-                    priority={idx < 2}
-                    className="object-cover object-center w-full h-full"
-                  />
+              {product.images.length > 0 ? (
+                product.images.map((imgUrl, idx) => (
+                  <div
+                    key={idx}
+                    className="relative aspect-square w-full rounded-2xl overflow-hidden bg-cream-light border border-blush/50 shadow-xs"
+                  >
+                    <Image
+                      src={imgUrl}
+                      alt={`${product.name} view ${idx + 1}`}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 32vw"
+                      priority={idx < 2}
+                      className="object-cover object-center w-full h-full"
+                    />
 
-                  {/* Sale badge on first image if discount exists */}
-                  {idx === 0 && hasDiscount && (
+                    {/* Sale badge on first image if discount exists */}
+                    {idx === 0 && hasDiscount && (
+                      <div className="absolute top-3.5 left-3.5 z-10">
+                        <span className="bg-rose-600 text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-md">
+                          Save {discountPercent}%
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                ))
+              ) : (
+                <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-cream-light border border-blush/50 shadow-xs flex items-center justify-center text-dark-muted">
+                  <ShoppingBag className="w-14 h-14 opacity-35" aria-hidden="true" />
+                  {hasDiscount && (
                     <div className="absolute top-3.5 left-3.5 z-10">
                       <span className="bg-rose-600 text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-md">
                         Save {discountPercent}%
@@ -326,7 +339,7 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
                     </div>
                   )}
                 </div>
-              ))}
+              )}
             </div>
           </div>
 

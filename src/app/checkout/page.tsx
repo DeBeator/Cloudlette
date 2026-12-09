@@ -11,6 +11,7 @@ import { useToast } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatPrice } from "@/lib/format";
+import { USE_MOCK } from "@/api/config";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import {
   ShoppingBag,
@@ -205,6 +206,14 @@ function CheckoutForm() {
     }
 
     setHoldingNoticeOpen(true);
+    if (!USE_MOCK) {
+      showToast(
+        "Checkout isn't available yet",
+        "Checkout isn't available yet. Order placement and payments are not connected to the backend."
+      );
+      return;
+    }
+
     showToast(
       "Launching Soon",
       "We're launching soon — orders will be live shortly."
@@ -400,12 +409,18 @@ function CheckoutForm() {
               {items.map((item) => (
                 <div key={item.id} className="py-3 flex space-x-3 items-center">
                   <div className="relative w-12 h-12 bg-cream-light rounded overflow-hidden flex-shrink-0">
-                    <Image
-                      src={item.image}
-                      alt={item.name}
-                      fill
-                      className="object-cover"
-                    />
+                    {item.image ? (
+                      <Image
+                        src={item.image}
+                        alt={item.name}
+                        fill
+                        className="object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-dark-muted">
+                        <ShoppingBag className="w-4 h-4 opacity-40" aria-hidden="true" />
+                      </div>
+                    )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-semibold text-dark truncate">
@@ -851,10 +866,14 @@ function CheckoutForm() {
                     <span>Store Notice</span>
                   </div>
                   <p className="text-xs leading-relaxed font-medium">
-                    We&apos;re launching soon — orders will be live shortly.
+                    {!USE_MOCK
+                      ? "Checkout isn't available yet."
+                      : "We're launching soon — orders will be live shortly."}
                   </p>
                   <p className="text-[11px] text-amber-800/80 font-light">
-                    Follow us on Instagram or WhatsApp to receive the launch announcement.
+                    {!USE_MOCK
+                      ? "Cart, address, order, and Paystack payment integration are not wired to the backend yet."
+                      : "Follow us on Instagram or WhatsApp to receive the launch announcement."}
                   </p>
                 </div>
               )}
@@ -902,12 +921,18 @@ function CheckoutForm() {
               {items.map((item) => (
                 <div key={item.id} className="pt-3 first:pt-0 flex space-x-3 items-center">
                   <div className="relative w-14 h-14 bg-cream-light rounded-lg overflow-hidden border border-blush/40 flex-shrink-0">
-                    <Image
-                      src={item.image}
-                      alt={item.name}
-                      fill
-                      className="object-cover object-center"
-                    />
+                    {item.image ? (
+                      <Image
+                        src={item.image}
+                        alt={item.name}
+                        fill
+                        className="object-cover object-center"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-dark-muted">
+                        <ShoppingBag className="w-5 h-5 opacity-40" aria-hidden="true" />
+                      </div>
+                    )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <h4 className="font-heading text-xs font-semibold text-dark truncate">

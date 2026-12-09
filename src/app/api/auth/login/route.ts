@@ -1,13 +1,18 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
-
-// TODO: update BACKEND_URL env var to point to api.cloudlette.com when backend is live
-const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:5000";
+import {
+  backendFetch,
+  extractBackendError,
+  extractTokens,
+  logResponseKeyNames,
+  safeParseJson,
+  setAuthCookies,
+} from "@/lib/api/backend";
+import { fetchMeWithToken, mapBackendUser } from "@/lib/api/auth-user";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { email, password } = body;
+    const { email, password } = body ?? {};
 
     if (!email || !password) {
       return NextResponse.json(
@@ -16,42 +21,58 @@ export async function POST(request: Request) {
       );
     }
 
+    const trimmedEmail = String(email).trim();
+
     try {
-      const backendRes = await fetch(`${BACKEND_URL}/auth/login`, {
+      const { response: backendRes } = await backendFetch("/api/Auth/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        skipAuth: true,
+        body: JSON.stringify({ email: trimmedEmail, password: String(password) }),
       });
 
-      const data = await backendRes.json();
+      const data = await safeParseJson(backendRes);
+      const isEnvelopeFailure =
+        typeof data === "object" &&
+        data !== null &&
+        "success" in data &&
+        (data as { success?: unknown }).success === false;
 
-      if (!backendRes.ok) {
+      if (!backendRes.ok || isEnvelopeFailure) {
         return NextResponse.json(
-          { error: data.error || data.message || "Invalid credentials" },
-          { status: backendRes.status }
+          { error: extractBackendError(data, backendRes.status) },
+          { status: backendRes.status >= 400 ? backendRes.status : 401 }
         );
       }
 
-      const response = NextResponse.json({ user: data.user }, { status: 200 });
-
-      if (data.token) {
-        response.cookies.set("auth_token", data.token, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === "production",
-          sameSite: "lax",
-          path: "/",
-        });
+      const tokens = extractTokens(data);
+      if (!tokens.accessToken) {
+        logResponseKeyNames("Auth/login", data);
+        return NextResponse.json(
+          {
+            error:
+              "Login succeeded but the server did not return an authentication token.",
+          },
+          { status: 502 }
+        );
       }
 
-      return response;
+      const user =
+        mapBackendUser(data, { email: trimmedEmail }) ??
+        (await fetchMeWithToken(tokens.accessToken, { email: trimmedEmail }));
+
+      const res = NextResponse.json({ user }, { status: 200 });
+      setAuthCookies(res, {
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+      });
+      return res;
     } catch {
-      // Backend is offline / not running during local dev fallback
       return NextResponse.json(
-        { error: "Invalid email or password" },
-        { status: 401 }
+        { error: "Unable to connect to authentication server" },
+        { status: 503 }
       );
     }
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       { error: "Invalid request payload" },
       { status: 400 }

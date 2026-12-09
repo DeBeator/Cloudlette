@@ -12,11 +12,18 @@ export async function signup(
   fullName: string,
   email: string,
   phone: string,
-  password: string
+  password: string,
+  confirmPassword?: string
 ): Promise<ApiResponse<{ user: User }>> {
   return apiClient<{ user: User }>("/api/auth/signup", {
     method: "POST",
-    body: JSON.stringify({ fullName, email, phone, password }),
+    body: JSON.stringify({
+      fullName,
+      email,
+      phone,
+      password,
+      confirmPassword: confirmPassword ?? password,
+    }),
   });
 }
 
