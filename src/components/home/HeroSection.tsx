@@ -66,13 +66,6 @@ export function HeroSection() {
                 <span>SHOP THE COLLECTION</span>
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Link>
-
-              <Link
-                href="/shop?category=new-arrivals"
-                className="inline-flex items-center justify-center border-2 border-brand-black text-brand-black hover:bg-brand-butter px-7 sm:px-8 py-3.5 rounded-full text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200"
-              >
-                EXPLORE THE EDIT
-              </Link>
             </div>
 
             {/* Micro-trust line */}
