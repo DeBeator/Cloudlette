@@ -106,7 +106,7 @@ function ResetPasswordForm() {
 
               <Button
                 type="submit"
-                className="w-full rounded-full py-3.5 bg-dark text-cream hover:bg-gold hover:text-dark font-bold text-xs uppercase tracking-wider transition-colors shadow-sm disabled:opacity-50"
+                className="w-full rounded-full py-3.5 bg-dark text-cream hover:bg-gold hover:text-cream font-bold text-xs uppercase tracking-wider transition-colors shadow-sm disabled:opacity-50"
               >
                 Password reset unavailable
               </Button>

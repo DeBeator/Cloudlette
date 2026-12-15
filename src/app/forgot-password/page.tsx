@@ -85,7 +85,7 @@ export default function ForgotPasswordPage() {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full rounded-full bg-gold hover:bg-gold-hover text-dark font-semibold text-sm py-3.5 shadow-md transition-all duration-300 mt-2"
+              className="w-full rounded-full bg-gold hover:bg-gold-hover text-cream font-semibold text-sm py-3.5 shadow-md transition-all duration-300 mt-2"
             >
               {loading ? (
                 <span className="inline-flex items-center justify-center space-x-2">

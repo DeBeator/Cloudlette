@@ -29,7 +29,7 @@ export default function NotFound() {
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
           <Button
             asChild
-            className="w-full sm:w-auto rounded-full px-7 py-3 bg-dark text-cream hover:bg-gold hover:text-dark font-bold text-xs uppercase tracking-wider transition-colors shadow-sm inline-flex items-center space-x-2"
+            className="w-full sm:w-auto rounded-full px-7 py-3 bg-dark text-cream hover:bg-gold-hover hover:text-cream font-bold text-xs uppercase tracking-wider transition-colors shadow-sm inline-flex items-center space-x-2"
           >
             <Link href="/">
               <Home className="w-4 h-4 mr-1.5" />

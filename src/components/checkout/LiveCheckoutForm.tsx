@@ -306,7 +306,7 @@ export function LiveCheckoutForm() {
           </div>
           <Button
             asChild
-            className="w-full rounded-full bg-dark text-cream hover:bg-gold hover:text-dark font-bold text-xs uppercase tracking-wider py-3.5 shadow-sm transition-colors"
+            className="w-full rounded-full bg-dark text-cream hover:bg-gold-hover hover:text-cream font-bold text-xs uppercase tracking-wider py-3.5 shadow-sm transition-colors"
           >
             <Link href="/shop">Continue Shopping</Link>
           </Button>
@@ -356,7 +356,7 @@ export function LiveCheckoutForm() {
                   step === s.num
                     ? "bg-dark text-cream ring-2 ring-gold/40"
                     : step > s.num
-                      ? "bg-gold text-dark"
+                      ? "bg-gold text-cream"
                       : "bg-white text-dark/40 border border-blush/60"
                 }`}
               >
@@ -421,7 +421,7 @@ export function LiveCheckoutForm() {
                 <Button
                   type="button"
                   onClick={() => setStep(2)}
-                  className="rounded-full px-8 py-3 bg-dark text-cream hover:bg-gold hover:text-dark text-xs font-bold uppercase tracking-wider inline-flex items-center space-x-2"
+                  className="rounded-full px-8 py-3 bg-dark text-cream hover:bg-gold-hover hover:text-cream text-xs font-bold uppercase tracking-wider inline-flex items-center space-x-2"
                 >
                   <span>Continue to Delivery</span>
                   <ArrowRight className="w-4 h-4" />
@@ -565,7 +565,7 @@ export function LiveCheckoutForm() {
                     <Button
                       type="submit"
                       disabled={savingAddress}
-                      className="rounded-full px-6 bg-dark text-cream hover:bg-gold hover:text-dark text-xs font-semibold uppercase tracking-wider"
+                      className="rounded-full px-6 bg-dark text-cream hover:bg-gold-hover hover:text-cream text-xs font-semibold uppercase tracking-wider"
                     >
                       {savingAddress ? "Saving..." : "Save & Use Address"}
                     </Button>
@@ -634,7 +634,7 @@ export function LiveCheckoutForm() {
                     type="button"
                     disabled={!selectedAddressId || !selectedZoneId || zones.length === 0}
                     onClick={() => setStep(3)}
-                    className="rounded-full px-8 py-3 bg-dark text-cream hover:bg-gold hover:text-dark text-xs font-bold uppercase tracking-wider inline-flex items-center space-x-2 disabled:opacity-50"
+                    className="rounded-full px-8 py-3 bg-dark text-cream hover:bg-gold-hover hover:text-cream text-xs font-bold uppercase tracking-wider inline-flex items-center space-x-2 disabled:opacity-50"
                   >
                     <span>Review & Pay</span>
                     <ArrowRight className="w-4 h-4" />
@@ -704,7 +704,7 @@ export function LiveCheckoutForm() {
                     zones.length === 0
                   }
                   onClick={handlePayNow}
-                  className="rounded-full px-8 py-3.5 bg-dark text-cream hover:bg-gold hover:text-dark font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-md inline-flex items-center space-x-2 disabled:opacity-50"
+                  className="rounded-full px-8 py-3.5 bg-dark text-cream hover:bg-gold-hover hover:text-cream font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-md inline-flex items-center space-x-2 disabled:opacity-50"
                 >
                   {submittingPayment ? (
                     <>

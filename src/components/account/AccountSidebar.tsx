@@ -78,7 +78,7 @@ export function AccountSidebar() {
               className={cn(
                 "flex items-center space-x-3 px-4 py-3 rounded-xl text-xs font-semibold uppercase tracking-wider transition-all",
                 item.active
-                  ? "bg-gold text-dark font-bold shadow-xs"
+                  ? "bg-gold text-cream font-bold shadow-xs"
                   : "text-dark-muted hover:bg-cream-light hover:text-dark"
               )}
             >
@@ -107,7 +107,7 @@ export function AccountSidebar() {
             className={cn(
               "whitespace-nowrap flex-shrink-0 text-center py-2.5 px-3.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all",
               item.active
-                ? "bg-gold text-dark shadow-xs"
+                ? "bg-gold text-cream shadow-xs"
                 : "text-dark-muted hover:text-dark"
             )}
           >

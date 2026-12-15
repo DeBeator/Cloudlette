@@ -291,7 +291,7 @@ function DrawerContent({
       <div className="flex items-center justify-between px-6 py-5 border-b border-blush/50 bg-cream/90">
         <div className="flex items-center space-x-2.5">
           <h2 className="font-heading text-xl font-medium text-dark">Your Cart</h2>
-          <span className="bg-gold text-dark text-xs font-bold px-2 py-0.5 rounded-full">
+          <span className="bg-gold text-cream text-xs font-bold px-2 py-0.5 rounded-full">
             {totalItems}
           </span>
         </div>
@@ -355,7 +355,7 @@ function DrawerContent({
           <Button
             onClick={handleCheckout}
             size="lg"
-            className="w-full rounded-full bg-gold hover:bg-gold-hover text-dark font-semibold text-sm py-3.5 shadow-md flex items-center justify-center space-x-2"
+            className="w-full rounded-full bg-gold hover:bg-gold-hover text-cream font-semibold text-sm py-3.5 shadow-md flex items-center justify-center space-x-2"
           >
             <span>Proceed to Checkout</span>
             <ArrowRight className="h-4 w-4" />

@@ -20,13 +20,14 @@ import { useCartStore } from "@/store/useCartStore";
 import { useAuthStore } from "@/store/useAuthStore";
 import { cn } from "@/lib/utils";
 import { SparkleDoodle } from "@/components/ui/decorative-icons";
+import { ANNOUNCEMENT_TEXT } from "@/lib/site-config";
 
 const CATEGORY_TABS = [
   { name: "ALL", href: "/shop", categoryParam: null },
-  { name: "BAGS", href: "/shop?category=bag", categoryParam: "bag" },
-  { name: "SHOES", href: "/shop?category=shoe", categoryParam: "shoe" },
-  { name: "TOPS", href: "/shop?category=top", categoryParam: "top" },
-  { name: "NEW ARRIVALS", href: "/shop?category=new-arrival", categoryParam: "new-arrival" },
+  { name: "BAGS", href: "/shop?category=bags", categoryParam: "bags" },
+  { name: "SHOES", href: "/shop?category=shoes", categoryParam: "shoes" },
+  { name: "TOPS", href: "/shop?category=tops", categoryParam: "tops" },
+  { name: "NEW ARRIVALS", href: "/shop?category=new-arrivals", categoryParam: "new-arrivals" },
   { name: "FAST SELLING", href: "/shop?category=fast-selling", categoryParam: "fast-selling" },
 ];
 
@@ -173,20 +174,42 @@ export function Header() {
 
   const navLinks = [
     { name: "SHOP", href: "/shop" },
-    { name: "BAGS", href: "/shop?category=bag" },
-    { name: "SHOES", href: "/shop?category=shoe" },
-    { name: "TOPS", href: "/shop?category=top" },
+    { name: "BAGS", href: "/shop?category=bags" },
+    { name: "SHOES", href: "/shop?category=shoes" },
+    { name: "TOPS", href: "/shop?category=tops" },
     { name: "ABOUT", href: "/about" },
   ];
 
   return (
     <header className="sticky top-0 z-50 w-full transition-all">
-      {/* 1. Announcement Bar — Compact, elegant, cream/black luxury statement */}
-      <div className="bg-brand-black text-brand-ivory py-2 px-4 sm:px-8 text-center text-xs tracking-wider font-medium flex items-center justify-center space-x-2 border-b border-brand-black/20">
-        <Truck className="w-3.5 h-3.5 text-brand-butter flex-shrink-0" aria-hidden="true" />
-        <span className="truncate">
-          Same-day doorstep delivery within Lagos · Excluding Sundays
-        </span>
+      {/* 1. Announcement Bar — Continuous uppercase marquee */}
+      <div className="announcement-marquee-wrapper bg-brand-black text-brand-ivory py-2 text-xs tracking-wider font-medium border-b border-brand-black/20 overflow-hidden">
+        <div className="announcement-marquee-track">
+          <div className="flex items-center shrink-0">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <span
+                key={`a-${idx}`}
+                className="inline-flex items-center space-x-2 px-4 uppercase whitespace-nowrap"
+              >
+                <Truck className="w-3.5 h-3.5 text-brand-butter flex-shrink-0" aria-hidden="true" />
+                <span>{ANNOUNCEMENT_TEXT}</span>
+                <span aria-hidden="true">·</span>
+              </span>
+            ))}
+          </div>
+          <div className="announcement-marquee-clone flex items-center shrink-0" aria-hidden="true">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <span
+                key={`b-${idx}`}
+                className="inline-flex items-center space-x-2 px-4 uppercase whitespace-nowrap"
+              >
+                <Truck className="w-3.5 h-3.5 text-brand-butter flex-shrink-0" aria-hidden="true" />
+                <span>{ANNOUNCEMENT_TEXT}</span>
+                <span>·</span>
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* 2. Main Storefront Navigation Bar */}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import { ChevronDown, Mail } from "lucide-react";
+import { CONTACT_EMAIL, CONTACT_PHONE } from "@/lib/site-config";
 
 interface FAQItem {
   id: string;
@@ -19,63 +20,34 @@ const FAQ_DATA: FAQItem[] = [
     topic: "Delivery",
     question: "How long does delivery take within Lagos and nationwide?",
     answer:
-      "Same-day doorstep delivery is available within Lagos, excluding Sundays. Delivery timing for other destinations is confirmed before checkout completion.",
-  },
-  {
-    id: "delivery-2",
-    topic: "Delivery",
-    question: "What are your shipping rates?",
-    answer:
-      "Standard Lagos Delivery: ₦2,000–₦7,000 depending on your location. Interstate Delivery: ₦5,000–₦7,000 depending on your destination. Pickup (Optional): Customers can pick up at Berger Park. A ₦1,000 handling fee is payable directly to the storekeeper. Delivery fees vary by location — confirm before completing your order.",
+      "Lagos home delivery is typically completed within 24–48 hours, excluding Sundays. Interstate deliveries within Nigeria take 3–5 working days after dispatch.",
   },
   {
     id: "payments-1",
     topic: "Payments",
     question: "What payment methods do you accept?",
     answer:
-      "Payment options will be confirmed when the checkout service is connected. This frontend does not currently process payments.",
-  },
-  {
-    id: "payments-2",
-    topic: "Payments",
-    question: "Is payment on delivery (POD) available?",
-    answer:
-      "Payment-on-delivery availability has not been confirmed. Please do not assume an order or payment is complete until the checkout service confirms it.",
+      "Payments are processed securely by Paystack.",
   },
   {
     id: "returns-1",
     topic: "Returns",
     question: "What is your exchange and return policy?",
     answer:
-      "Please review the Refund Policy for the current terms. Return and exchange handling requires client confirmation before launch.",
-  },
-  {
-    id: "sizes-1",
-    topic: "Sizes",
-    question: "How do I choose the correct size?",
-    answer:
-      "Use the product's available size options and size guide where provided. Fit guidance varies by product and should not be assumed across the collection.",
-  },
-  {
-    id: "tracking-1",
-    topic: "Order Tracking",
-    question: "How can I track my package?",
-    answer:
-      "Order tracking will be available when the order service is connected. A tracking page alone does not confirm an order or shipment.",
+      "Please review the Refund Policy for our current return and exchange terms.",
   },
   {
     id: "intl-1",
     topic: "International Delivery",
     question: "Do you ship internationally outside Nigeria?",
     answer:
-      "International delivery availability is currently being confirmed. Please contact Cloudlette before making plans for delivery outside Nigeria.",
+      "International delivery is available to Ghana, Benin Republic, Cotonou, and Abidjan, with timelines varying by destination.",
   },
   {
     id: "contact-1",
     topic: "Contact",
     question: "How can I reach Cloudlette customer support?",
-    answer:
-      "Support contact details and business hours are being confirmed.",
+    answer: `You can reach Cloudlette by phone at ${CONTACT_PHONE}, by email at ${CONTACT_EMAIL}, or via our Contact page.`,
   },
 ];
 
@@ -84,8 +56,6 @@ const TOPICS = [
   "Delivery",
   "Payments",
   "Returns",
-  "Sizes",
-  "Order Tracking",
   "International Delivery",
   "Contact",
 ];
@@ -202,7 +172,7 @@ export default function FAQPage() {
             Still have questions?
           </h2>
           <p className="text-xs sm:text-sm text-dark-muted font-light max-w-md mx-auto">
-            Support contact details are being finalised. You can review the contact page for the latest available information.
+            Reach us directly at {CONTACT_PHONE} or {CONTACT_EMAIL}, or visit our contact page.
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <Link

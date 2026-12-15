@@ -213,7 +213,7 @@ export function SizeGuide({ isOpen, onClose, defaultTab = "top" }: SizeGuideProp
               <button
                 type="button"
                 onClick={onClose}
-                className="px-6 py-2.5 rounded-full bg-dark text-cream text-xs font-semibold uppercase tracking-wider hover:bg-gold hover:text-dark transition-colors"
+                className="px-6 py-2.5 rounded-full bg-dark text-cream text-xs font-semibold uppercase tracking-wider hover:bg-gold-hover hover:text-cream transition-colors"
               >
                 Close Guide
               </button>

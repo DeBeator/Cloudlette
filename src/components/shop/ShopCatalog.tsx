@@ -17,7 +17,7 @@ type SortOption = "newest" | "best-selling" | "price-asc" | "price-desc";
 type AvailabilityOption = "all" | "in-stock" | "out-of-stock";
 
 interface ShopCatalogProps {
-  forcedCategory?: "bag" | "shoe" | "top";
+  forcedCategory?: "bag" | "shoe" | "top" | "new-arrival" | "fast-selling";
   title?: string;
   description?: string;
   showSearchInput?: boolean;
@@ -44,8 +44,18 @@ export function ShopCatalog({
 
   const { data: products, loading, error, retry } = useProducts();
 
-  // Read URL params
-  const categoryParam = forcedCategory || searchParams?.get("category") || "all";
+  // Read URL params (accept both singular and plural category slugs)
+  const rawCategoryParam = forcedCategory || searchParams?.get("category") || "all";
+  const categoryParam =
+    rawCategoryParam === "bags"
+      ? "bag"
+      : rawCategoryParam === "shoes"
+        ? "shoe"
+        : rawCategoryParam === "tops"
+          ? "top"
+          : rawCategoryParam === "new-arrivals"
+            ? "new-arrival"
+            : rawCategoryParam;
   const colorParam = searchParams?.get("color") || "";
   const sizeParam = searchParams?.get("size") || "";
   const minPriceParam = searchParams?.get("minPrice") || "";
@@ -273,7 +283,7 @@ export function ShopCatalog({
               )}
               <button
                 type="submit"
-                className="px-4 py-2 rounded-full bg-dark text-cream hover:bg-gold hover:text-dark text-xs font-semibold uppercase tracking-wider transition-colors flex-shrink-0 shadow-sm"
+                className="px-4 py-2 rounded-full bg-dark text-cream hover:bg-gold-hover hover:text-cream text-xs font-semibold uppercase tracking-wider transition-colors flex-shrink-0 shadow-sm"
               >
                 Search
               </button>
@@ -502,7 +512,7 @@ export function ShopCatalog({
                       className={cn(
                         "min-w-[36px] h-8 px-2 text-xs font-bold uppercase rounded border transition-all",
                         isSelected
-                          ? "bg-gold text-dark border-gold font-bold shadow-xs"
+                          ? "bg-gold text-cream border-gold font-bold shadow-xs"
                           : "bg-white text-dark border-blush/70 hover:border-gold"
                       )}
                     >
@@ -568,7 +578,7 @@ export function ShopCatalog({
                   maxPrice: maxPriceInput || null,
                 })
               }
-              className="w-full py-1.5 bg-dark text-cream hover:bg-gold hover:text-dark rounded-md text-[11px] font-bold uppercase tracking-wider transition-colors"
+              className="w-full py-1.5 bg-dark text-cream hover:bg-gold-hover hover:text-cream rounded-md text-[11px] font-bold uppercase tracking-wider transition-colors"
             >
               Apply Price
             </button>
@@ -583,7 +593,7 @@ export function ShopCatalog({
             <button
               type="button"
               onClick={() => setMobileFilterOpen(true)}
-              className="lg:hidden inline-flex items-center space-x-2 px-3 py-1.5 bg-dark text-cream rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-gold hover:text-dark transition-colors"
+              className="lg:hidden inline-flex items-center space-x-2 px-3 py-1.5 bg-dark text-cream rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-gold-hover hover:text-cream transition-colors"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
               <span>Filter {hasActiveFilters && "•"}</span>
@@ -758,7 +768,7 @@ export function ShopCatalog({
               <button
                 type="button"
                 onClick={retry}
-                className="mt-2 inline-flex items-center px-4 py-2 bg-dark text-cream rounded-full text-xs font-bold uppercase tracking-wider hover:bg-gold hover:text-dark transition-colors"
+                className="mt-2 inline-flex items-center px-4 py-2 bg-dark text-cream rounded-full text-xs font-bold uppercase tracking-wider hover:bg-gold-hover hover:text-cream transition-colors"
               >
                 Try again
               </button>
@@ -779,7 +789,7 @@ export function ShopCatalog({
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="mt-2 inline-flex items-center px-4 py-2 bg-dark text-cream rounded-full text-xs font-bold uppercase tracking-wider hover:bg-gold hover:text-dark transition-colors"
+                className="mt-2 inline-flex items-center px-4 py-2 bg-dark text-cream rounded-full text-xs font-bold uppercase tracking-wider hover:bg-gold-hover hover:text-cream transition-colors"
               >
                 Clear all filters
               </button>
@@ -964,7 +974,7 @@ export function ShopCatalog({
                           className={cn(
                             "min-w-[40px] h-9 px-3 text-xs font-bold uppercase rounded-lg border transition-all",
                             isSelected
-                              ? "bg-gold text-dark border-gold font-bold shadow-xs"
+                              ? "bg-gold text-cream border-gold font-bold shadow-xs"
                               : "bg-white text-dark border-blush/70"
                           )}
                         >
@@ -1020,7 +1030,7 @@ export function ShopCatalog({
                     });
                     setMobileFilterOpen(false);
                   }}
-                  className="flex-1 py-3 bg-dark text-cream rounded-full text-xs font-bold uppercase tracking-wider text-center hover:bg-gold hover:text-dark transition-colors"
+                  className="flex-1 py-3 bg-dark text-cream rounded-full text-xs font-bold uppercase tracking-wider text-center hover:bg-gold-hover hover:text-cream transition-colors"
                 >
                   Apply Filters
                 </button>

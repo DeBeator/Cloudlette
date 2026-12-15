@@ -449,7 +449,7 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
                         disabled={isSizeOutOfStock}
                         className={`min-w-[44px] h-9 px-3 text-xs font-bold uppercase tracking-wider border rounded-md transition-all ${
                           isSelected
-                            ? "bg-gold text-dark border-gold font-bold shadow-xs"
+                            ? "bg-gold text-cream border-gold font-bold shadow-xs"
                             : isSizeOutOfStock
                             ? "bg-cream-light text-dark-muted/40 border-blush/40 cursor-not-allowed opacity-40"
                             : "bg-white text-dark border-blush hover:border-gold"
@@ -528,7 +528,7 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
                 type="button"
                 onClick={handleAddToCart}
                 disabled={isOutOfStock || isSelectionMissing}
-                className="flex-1 h-12 bg-dark text-cream hover:bg-gold hover:text-dark transition-all duration-300 font-bold text-xs sm:text-sm uppercase tracking-wider shadow-md disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2 rounded-xl"
+                className="flex-1 h-12 bg-dark text-cream hover:bg-gold-hover hover:text-cream transition-all duration-300 font-bold text-xs sm:text-sm uppercase tracking-wider shadow-md disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2 rounded-xl"
               >
                 <ShoppingBag className="h-4 w-4 stroke-[2]" />
                 <span>

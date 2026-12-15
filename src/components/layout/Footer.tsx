@@ -2,6 +2,12 @@ import Link from "next/link";
 import { MessageCircle, Mail, MapPin } from "lucide-react";
 import { InstagramIcon } from "@/components/ui/instagram-icon";
 import { SparkleDoodle } from "@/components/ui/decorative-icons";
+import {
+  BUSINESS_LOCATION,
+  CONTACT_EMAIL,
+  CONTACT_PHONE,
+  WHATSAPP_URL,
+} from "@/lib/site-config";
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
@@ -17,9 +23,9 @@ export function Footer() {
 
   const customerCareLinks = [
     { name: "Frequently Asked Questions", href: "/faq" },
-    { name: "Track Your Order", href: "/track-order" },
-    { name: "Direct WhatsApp Line", href: "https://wa.me/message/23DKTWB4MIAEE1" },
-    { name: "Shipping & Delivery Rates", href: "/faq" },
+    { name: "Track Your Order", href: "/orders" },
+    { name: "Direct WhatsApp Line", href: WHATSAPP_URL },
+    { name: "Shipping & Delivery Rates", href: "/shipping-policy" },
   ];
 
   return (
@@ -125,11 +131,11 @@ export function Footer() {
             <div className="pt-2 space-y-2 text-xs text-brand-ivory/70 font-light border-t border-brand-beige/10">
               <div className="flex items-center space-x-2">
                 <Mail className="h-3.5 w-3.5 text-brand-butter flex-shrink-0" />
-                <span>Support contact details are being confirmed.</span>
+                <span>{CONTACT_EMAIL} · {CONTACT_PHONE}</span>
               </div>
               <div className="flex items-center space-x-2">
                 <MapPin className="h-3.5 w-3.5 text-brand-butter flex-shrink-0" />
-                <span>Berger, Lagos State, Nigeria</span>
+                <span>{BUSINESS_LOCATION}</span>
               </div>
             </div>
           </div>

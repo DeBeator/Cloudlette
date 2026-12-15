@@ -96,3 +96,36 @@
     scrollbar-width: none;  /* Firefox */
   }
 }
+
+@keyframes announcement-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.announcement-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: announcement-marquee 25s linear infinite;
+}
+
+.announcement-marquee-wrapper:hover .announcement-marquee-track,
+.announcement-marquee-wrapper:focus-within .announcement-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .announcement-marquee-track {
+    animation: none !important;
+    transform: none !important;
+    width: 100%;
+    justify-content: center;
+  }
+  .announcement-marquee-clone {
+    display: none;
+  }
+}

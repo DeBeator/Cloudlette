@@ -10,7 +10,7 @@ interface CategoryPageProps {
 const CATEGORY_DATA: Record<
   string,
   {
-    internalCategory: "bag" | "shoe" | "top";
+    internalCategory: "bag" | "shoe" | "top" | "new-arrival" | "fast-selling";
     title: string;
     description: string;
     metaTitle: string;
@@ -70,6 +70,27 @@ const CATEGORY_DATA: Record<
     metaTitle: "Luxury Tops & Blouses | Cloudlette",
     metaDescription:
       "Discover elegant silk draped blouses, satin wraps, and organic linen tops by Cloudlette.",
+  },
+  "new-arrivals": {
+    internalCategory: "new-arrival",
+    title: "New Arrivals",
+    description: "Explore the latest arrivals at Cloudlette.",
+    metaTitle: "New Arrivals",
+    metaDescription: "Shop the latest bags, shoes, and tops at Cloudlette.",
+  },
+  "new-arrival": {
+    internalCategory: "new-arrival",
+    title: "New Arrivals",
+    description: "Explore the latest arrivals at Cloudlette.",
+    metaTitle: "New Arrivals",
+    metaDescription: "Shop the latest bags, shoes, and tops at Cloudlette.",
+  },
+  "fast-selling": {
+    internalCategory: "fast-selling",
+    title: "Fast Selling",
+    description: "Shop our most popular pieces at Cloudlette.",
+    metaTitle: "Fast Selling",
+    metaDescription: "Discover our most popular bags, shoes, and tops at Cloudlette.",
   },
 };
 

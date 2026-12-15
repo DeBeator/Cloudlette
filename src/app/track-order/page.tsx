@@ -90,7 +90,7 @@ export default function TrackOrderPage() {
 
             <Button
               type="submit"
-              className="w-full rounded-full py-3.5 bg-dark text-cream hover:bg-gold hover:text-dark font-bold text-xs uppercase tracking-wider transition-colors shadow-sm inline-flex items-center justify-center space-x-2"
+              className="w-full rounded-full py-3.5 bg-dark text-cream hover:bg-gold-hover hover:text-cream font-bold text-xs uppercase tracking-wider transition-colors shadow-sm inline-flex items-center justify-center space-x-2"
             >
               <Search className="w-4 h-4" />
               <span>Track Shipment</span>

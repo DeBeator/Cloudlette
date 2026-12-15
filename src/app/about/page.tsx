@@ -27,13 +27,9 @@ export default function AboutPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
               {/* Left: Soft placeholder image */}
               <div className="relative w-full aspect-[4/3] lg:aspect-[5/4] bg-cream-dark/30 border border-blush/60 rounded-3xl overflow-hidden flex items-center justify-center p-8 text-center shadow-xs">
-                {/* TODO: client brand photography */}
                 <div className="space-y-2 text-dark-muted">
                   <p className="font-heading italic text-lg sm:text-xl text-dark/70">
                     Cloudlette Studio
-                  </p>
-                  <p className="text-xs font-mono tracking-wider opacity-60 uppercase">
-                    Client brand photography pending
                   </p>
                 </div>
               </div>
