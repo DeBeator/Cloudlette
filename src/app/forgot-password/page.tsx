@@ -35,7 +35,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <FadeInSection className="min-h-[calc(100vh-160px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <FadeInSection className="min-h-[calc(100dvh-160px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full bg-white rounded-3xl p-8 sm:p-10 shadow-xl border border-blush/40 space-y-6">
         {/* Back to Login link */}
         <div>

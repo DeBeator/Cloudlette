@@ -140,7 +140,7 @@ function OrderConfirmationContent() {
   }, [reference, verifyOnce]);
 
   return (
-    <FadeInSection className="bg-cream/30 min-h-[calc(100vh-140px)] py-12 sm:py-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
+    <FadeInSection className="bg-cream/30 min-h-[calc(100dvh-140px)] py-12 sm:py-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
       <div className="max-w-2xl w-full mx-auto text-center space-y-8">
         <div className="flex justify-center">
           {state === "loading" ? (

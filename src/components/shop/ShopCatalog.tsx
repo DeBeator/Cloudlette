@@ -344,7 +344,7 @@ export function ShopCatalog({
       {/* Main Two-Column Layout */}
       <div className="flex flex-col lg:flex-row gap-10 lg:gap-12 items-start">
         {/* Left Sidebar: Desktop Filters */}
-        <aside className="hidden lg:block w-64 flex-shrink-0 sticky top-28 space-y-6 bg-cream/30 p-6 rounded-2xl border border-blush/40 max-h-[calc(100vh-8rem)] overflow-y-auto no-scrollbar">
+        <aside className="hidden lg:block w-64 flex-shrink-0 sticky top-28 space-y-6 bg-cream/30 p-6 rounded-2xl border border-blush/40 max-h-[calc(100dvh-8rem)] overflow-y-auto no-scrollbar">
           <div className="flex items-center justify-between border-b border-blush/40 pb-3">
             <h2 className="font-heading text-xl font-bold text-dark">Filters</h2>
             {hasActiveFilters && (

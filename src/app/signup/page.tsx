@@ -258,7 +258,7 @@ function SignupForm() {
 
 export default function SignupPage() {
   return (
-    <FadeInSection className="min-h-[calc(100vh-140px)] flex items-center justify-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
+    <FadeInSection className="min-h-[calc(100dvh-140px)] flex items-center justify-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-5xl w-full grid grid-cols-1 md:grid-cols-12 gap-0 bg-white rounded-3xl overflow-hidden shadow-xl border border-blush/40">
         {/* Left Side: Soft Dark Editorial Panel (Desktop Only) */}
         <div className="md:col-span-5 bg-dark text-cream p-8 sm:p-12 flex flex-col justify-between hidden md:flex relative overflow-hidden">

@@ -294,16 +294,18 @@ export function Header() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -8, scale: 0.95 }}
                     transition={{ duration: 0.15 }}
-                    className="absolute right-0 top-full mt-2 w-72 sm:w-80 bg-white rounded-2xl shadow-xl border border-brand-beige p-3 z-50"
+                    className="absolute right-0 top-full mt-2 w-[calc(100vw-2rem)] max-w-xs sm:w-80 bg-white rounded-2xl shadow-xl border border-brand-beige p-3 z-50"
                   >
                     <form onSubmit={handleSearchSubmit} className="flex items-center space-x-2">
                       <input
                         ref={searchInputRef}
-                        type="text"
+                        type="search"
+                        inputMode="search"
+                        enterKeyHint="search"
                         placeholder="Search bags, shoes, tops..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full px-3.5 py-2 text-xs text-brand-black outline-none bg-brand-ivory border border-brand-beige/80 rounded-xl focus:border-brand-black transition-colors"
+                        className="w-full px-3.5 py-2 text-base sm:text-xs text-brand-black outline-none bg-brand-ivory border border-brand-beige/80 rounded-xl focus:border-brand-black transition-colors"
                       />
                       <button
                         type="submit"
