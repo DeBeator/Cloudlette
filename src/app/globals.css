@@ -110,7 +110,7 @@
   display: flex;
   width: max-content;
   will-change: transform;
-  animation: announcement-marquee 25s linear infinite;
+  animation: announcement-marquee 40s linear infinite;
 }
 
 .announcement-marquee-wrapper:hover .announcement-marquee-track,
@@ -118,14 +118,10 @@
   animation-play-state: paused;
 }
 
+/* marquee-always-on */
 @media (prefers-reduced-motion: reduce) {
   .announcement-marquee-track {
-    animation: none !important;
-    transform: none !important;
-    width: 100%;
-    justify-content: center;
-  }
-  .announcement-marquee-clone {
-    display: none;
+    animation-duration: 40s !important;
+    animation-iteration-count: infinite !important;
   }
 }
