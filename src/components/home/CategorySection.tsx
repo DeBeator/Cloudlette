@@ -1,9 +1,17 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import { SparkleDoodle } from "@/components/ui/decorative-icons";
+import { useProducts } from "@/hooks/useProducts";
 
 export function CategorySection() {
+  const { data: products } = useProducts();
+  const bagImg = products.find((p) => p.category === "bag" && p.images[0])?.images[0] || "";
+  const shoeImg = products.find((p) => p.category === "shoe" && p.images[0])?.images[0] || "";
+  const topImg = products.find((p) => p.category === "top" && p.images[0])?.images[0] || "";
+
   const categories = [
     {
       name: "Bags",
@@ -11,8 +19,7 @@ export function CategorySection() {
       tagline: "Structured leather totes, clutches & woven bags",
       href: "/shop/bags",
       badge: "Handcrafted",
-      image:
-        "https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=800&q=80",
+      image: bagImg,
     },
     {
       name: "Shoes",
@@ -20,8 +27,7 @@ export function CategorySection() {
       tagline: "Classic Mary Janes, loafers & block heels",
       href: "/shop/shoes",
       badge: "Statement Footwear",
-      image:
-        "https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=800&q=80",
+      image: shoeImg,
     },
     {
       name: "Cute tops",
@@ -29,8 +35,7 @@ export function CategorySection() {
       tagline: "Cream knitwear, silk blouses & ribbed tops",
       href: "/shop/tops",
       badge: "Chic Knits",
-      image:
-        "https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=800&q=80",
+      image: topImg,
     },
   ];
 
@@ -70,13 +75,15 @@ export function CategorySection() {
             >
               {/* Image Container (aspect-[4/5] portrait) */}
               <div className="relative aspect-[4/5] w-full bg-brand-beige/40 overflow-hidden">
-                <Image
-                  src={cat.image}
-                  alt={`Cloudlette ${cat.name}`}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 33vw"
-                  className="object-cover object-center group-hover:scale-105 transition-transform duration-700"
-                />
+                {cat.image && (
+                  <Image
+                    src={cat.image}
+                    alt={`Cloudlette ${cat.name}`}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                    className="object-cover object-center group-hover:scale-105 transition-transform duration-700"
+                  />
+                )}
 
                 {/* Subtle gradient overlay on bottom of image for text readability */}
                 <div className="absolute inset-0 bg-gradient-to-t from-brand-black/60 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity" />
