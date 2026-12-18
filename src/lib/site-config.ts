@@ -2,7 +2,7 @@ export const SITE_URL = (
   process.env.NEXT_PUBLIC_APP_URL || "https://cloudlette.com.ng"
 ).replace(/\/+$/, "");
 
-export const NEWSLETTER_ENABLED = false;
+export const NEWSLETTER_ENABLED = true;
 
 // Real business contact & social details
 export const CONTACT_PHONE = "08104408304";

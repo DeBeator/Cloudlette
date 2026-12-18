@@ -29,27 +29,11 @@ export function HeroSection() {
 
           {/* Left Column: Editorial Headline & Copy (7 cols on lg) */}
           <div className="lg:col-span-7 flex flex-col justify-center text-center lg:text-left relative z-10 space-y-5">
-
-            {/* Eyebrow with bow illustration */}
-            <div className="inline-flex items-center justify-center lg:justify-start space-x-2">
-              <BowIllustration className="w-5 h-5 text-brand-black" />
-              <span className="text-xs sm:text-sm font-bold uppercase tracking-[0.26em] text-brand-black/80">
-                THE CLOUDLETTE EDIT
-              </span>
-            </div>
-
             {/* Playful Bold Hand-lettered Main Headline */}
             <div className="relative inline-block">
               <h1 className="font-handwriting font-bold text-4xl sm:text-5xl md:text-6xl lg:text-[68px] leading-[1.08] tracking-tight text-brand-black">
-                Your daily dose of chic.{" "}
-                <span className="inline-block text-brand-black transform rotate-6 ml-1">
-                  ♡
-                </span>
+                Your daily dose of chic.
               </h1>
-              {/* Subtle underline squiggle */}
-              <div className="mt-2 flex justify-center lg:justify-start">
-                <UnderlineSquiggle className="w-36 sm:w-48 text-brand-butter-dark" />
-              </div>
             </div>
 
             {/* Supporting Text */}

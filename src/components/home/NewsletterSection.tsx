@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { NEWSLETTER_ENABLED } from "@/lib/site-config";
 import { validateEmail } from "@/lib/validation";
@@ -12,11 +12,29 @@ import {
 
 export function NewsletterSection() {
   const [email, setEmail] = useState("");
+  const [website, setWebsite] = useState("");
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isInvalid, setIsInvalid] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [serverEnabled, setServerEnabled] = useState(false);
 
-  if (!NEWSLETTER_ENABLED) {
+  useEffect(() => {
+    if (!NEWSLETTER_ENABLED) return;
+    let active = true;
+    fetch("/api/newsletter/status", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data?.enabled === true) {
+          setServerEnabled(true);
+        }
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!NEWSLETTER_ENABLED || !serverEnabled) {
     return null;
   }
 
@@ -39,7 +57,7 @@ export function NewsletterSection() {
       const res = await fetch("/api/newsletter/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: emailRes.value }),
+        body: JSON.stringify({ email: emailRes.value, website }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
@@ -88,6 +106,16 @@ export function NewsletterSection() {
         </div>
 
         <form onSubmit={handleSubmit} className="w-full max-w-md mx-auto space-y-3 text-left">
+          <input
+            type="text"
+            name="website"
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            className="hidden"
+          />
           <label htmlFor="newsletter-email" className="sr-only">
             Email address
           </label>
@@ -146,7 +174,7 @@ export function NewsletterSection() {
             id="newsletter-privacy"
             className="text-xs text-brand-taupe-dark font-normal leading-normal text-center pt-1"
           >
-            We respect your inbox. Unsubscribe at any time.
+            By joining, you agree to receive Cloudlette emails. Unsubscribe any time.
           </p>
         </form>
       </div>

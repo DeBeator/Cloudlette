@@ -24,6 +24,10 @@
 # Add as a SECRET (encrypted) in Cloudflare dashboard › Runtime Variables.
 BACKEND_URL=https://api.cloudlette.com.ng
 
+# Brevo Newsletter (server-only runtime secrets)
+NEWSLETTER_API_KEY=
+NEWSLETTER_LIST_ID=
+
 # ── CLIENT-SIDE (build-time — MUST be set in Cloudflare Builds settings) ─────
 
 # Public API base URL. Leave empty so browser requests proxy through the same origin.
