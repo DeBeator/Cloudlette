@@ -132,8 +132,8 @@ export function AccountSidebar() {
         </button>
       </div>
 
-      {/* Mobile Top Tabs (Visible on screens < 768px, horizontal scrollable) */}
-      <div className="md:hidden overflow-x-auto no-scrollbar rounded-2xl bg-white p-1.5 border border-blush/60 shadow-xs flex space-x-1">
+      {/* Mobile Navigation Tabs (Visible on screens < 768px, wrapped so all items are visible) */}
+      <div className="md:hidden rounded-2xl bg-white p-2 border border-blush/60 shadow-xs flex flex-wrap gap-1.5">
         {navItems.map((item) => (
           <Link
             key={item.href}
