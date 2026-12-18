@@ -74,14 +74,6 @@ export function HeroSection() {
 
               {/* Primary Visual: Cream Structured Handbag (7 cols) */}
               <div className="col-span-7 relative aspect-[4/5] rounded-3xl overflow-hidden shadow-md border-2 border-brand-ivory bg-brand-beige/40 group">
-                <Image
-                  src="https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=800&q=80"
-                  alt="Cloudlette Handcrafted Structured Leather Bag in Cream"
-                  fill
-                  priority
-                  sizes="(max-width: 768px) 60vw, 30vw"
-                  className="object-cover object-center group-hover:scale-105 transition-transform duration-700"
-                />
                 <div className="absolute bottom-3 left-3 bg-brand-ivory/90 backdrop-blur-xs px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider text-brand-black shadow-xs">
                   Handcrafted Bags
                 </div>
@@ -92,13 +84,6 @@ export function HeroSection() {
 
                 {/* Secondary Visual: Black Mary Jane Shoes */}
                 <div className="relative aspect-square rounded-2xl sm:rounded-3xl overflow-hidden shadow-md border-2 border-brand-ivory bg-brand-beige/40 group">
-                  <Image
-                    src="https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=800&q=80"
-                    alt="Cloudlette Black Mary Jane Shoes and Loafers"
-                    fill
-                    sizes="(max-width: 768px) 35vw, 20vw"
-                    className="object-cover object-center group-hover:scale-105 transition-transform duration-700"
-                  />
                   <div className="absolute top-2 right-2 bg-brand-butter text-brand-black px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider shadow-2xs">
                     Shoes
                   </div>
@@ -106,13 +91,6 @@ export function HeroSection() {
 
                 {/* Tertiary Visual: Soft Cream Knitwear Top */}
                 <div className="relative aspect-square rounded-2xl sm:rounded-3xl overflow-hidden shadow-md border-2 border-brand-ivory bg-brand-beige/40 group">
-                  <Image
-                    src="https://images.unsplash.com/photo-1576566588028-4147f3842f27?auto=format&fit=crop&w=800&q=80"
-                    alt="Cloudlette Soft Cream Knitwear Top"
-                    fill
-                    sizes="(max-width: 768px) 35vw, 20vw"
-                    className="object-cover object-center group-hover:scale-105 transition-transform duration-700"
-                  />
                   <div className="absolute top-2 right-2 bg-brand-beige text-brand-black px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider shadow-2xs">
                     Cute Tops
                   </div>
