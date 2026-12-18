@@ -19,76 +19,64 @@ const CATEGORY_DATA: Record<
 > = {
   bags: {
     internalCategory: "bag",
-    title: "Luxury Bags & Totes",
-    description:
-      "Handcrafted leather totes, woven shoulder bags, and crystal evening clutches made for enduring luxury.",
-    metaTitle: "Luxury Bags & Clutches | Cloudlette",
-    metaDescription:
-      "Shop handcrafted leather totes, crystal evening bags, and artisanal clutches by Cloudlette.",
+    title: "Bags & Totes",
+    description: "",
+    metaTitle: "Bags & Clutches | Cloudlette",
+    metaDescription: "Shop bags, clutches, and totes by Cloudlette.",
   },
   bag: {
     internalCategory: "bag",
-    title: "Luxury Bags & Totes",
-    description:
-      "Handcrafted leather totes, woven shoulder bags, and crystal evening clutches made for enduring luxury.",
-    metaTitle: "Luxury Bags & Clutches | Cloudlette",
-    metaDescription:
-      "Shop handcrafted leather totes, crystal evening bags, and artisanal clutches by Cloudlette.",
+    title: "Bags & Totes",
+    description: "",
+    metaTitle: "Bags & Clutches | Cloudlette",
+    metaDescription: "Shop bags, clutches, and totes by Cloudlette.",
   },
   shoes: {
     internalCategory: "shoe",
-    title: "Designer Shoes & Heels",
-    description:
-      "Statement block heels, pointed leather mules, and braided raffia platform slides designed for comfort and poise.",
-    metaTitle: "Designer Shoes & Heels | Cloudlette",
-    metaDescription:
-      "Explore Cloudlette's collection of statement suede heels, leather mules, and platform slides.",
+    title: "Shoes & Heels",
+    description: "",
+    metaTitle: "Shoes & Heels | Cloudlette",
+    metaDescription: "Explore Cloudlette's collection of heels, mules, and slides.",
   },
   shoe: {
     internalCategory: "shoe",
-    title: "Designer Shoes & Heels",
-    description:
-      "Statement block heels, pointed leather mules, and braided raffia platform slides designed for comfort and poise.",
-    metaTitle: "Designer Shoes & Heels | Cloudlette",
-    metaDescription:
-      "Explore Cloudlette's collection of statement suede heels, leather mules, and platform slides.",
+    title: "Shoes & Heels",
+    description: "",
+    metaTitle: "Shoes & Heels | Cloudlette",
+    metaDescription: "Explore Cloudlette's collection of heels, mules, and slides.",
   },
   tops: {
     internalCategory: "top",
-    title: "Luxury Tops & Blouses",
-    description:
-      "Mulberry silk draped blouses, satin wrap tops, and organic linen silhouettes crafted for modern sophistication.",
-    metaTitle: "Luxury Tops & Blouses | Cloudlette",
-    metaDescription:
-      "Discover elegant silk draped blouses, satin wraps, and organic linen tops by Cloudlette.",
+    title: "Tops & Blouses",
+    description: "",
+    metaTitle: "Tops & Blouses | Cloudlette",
+    metaDescription: "Discover blouses, wraps, and tops by Cloudlette.",
   },
   top: {
     internalCategory: "top",
-    title: "Luxury Tops & Blouses",
-    description:
-      "Mulberry silk draped blouses, satin wrap tops, and organic linen silhouettes crafted for modern sophistication.",
-    metaTitle: "Luxury Tops & Blouses | Cloudlette",
-    metaDescription:
-      "Discover elegant silk draped blouses, satin wraps, and organic linen tops by Cloudlette.",
+    title: "Tops & Blouses",
+    description: "",
+    metaTitle: "Tops & Blouses | Cloudlette",
+    metaDescription: "Discover blouses, wraps, and tops by Cloudlette.",
   },
   "new-arrivals": {
     internalCategory: "new-arrival",
     title: "New Arrivals",
-    description: "Explore the latest arrivals at Cloudlette.",
+    description: "",
     metaTitle: "New Arrivals",
     metaDescription: "Shop the latest bags, shoes, and tops at Cloudlette.",
   },
   "new-arrival": {
     internalCategory: "new-arrival",
     title: "New Arrivals",
-    description: "Explore the latest arrivals at Cloudlette.",
+    description: "",
     metaTitle: "New Arrivals",
     metaDescription: "Shop the latest bags, shoes, and tops at Cloudlette.",
   },
   "fast-selling": {
     internalCategory: "fast-selling",
     title: "Fast Selling",
-    description: "Shop our most popular pieces at Cloudlette.",
+    description: "",
     metaTitle: "Fast Selling",
     metaDescription: "Discover our most popular bags, shoes, and tops at Cloudlette.",
   },
