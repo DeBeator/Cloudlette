@@ -90,7 +90,7 @@ export function HeroSection() {
                   />
                 )}
                 <div className="absolute bottom-3 left-3 bg-brand-ivory/90 backdrop-blur-xs px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider text-brand-black shadow-xs">
-                  Handcrafted Bags
+                  Bags
                 </div>
               </div>
 
