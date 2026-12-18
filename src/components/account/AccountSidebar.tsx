@@ -4,17 +4,41 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/store/useAuthStore";
-import { Package, User, LogOut, Heart, MapPin, Search } from "lucide-react";
+import { Package, User, LogOut, Heart, MapPin, Search, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function AccountSidebar() {
   const pathname = usePathname();
   const { user, logout } = useAuthStore();
   const [mounted, setMounted] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setIsAdmin(false);
+      return;
+    }
+    if (user.role === "admin") {
+      setIsAdmin(true);
+      return;
+    }
+    let active = true;
+    fetch("/api/admin/session", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data?.isAdmin === true) {
+          setIsAdmin(true);
+        }
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   const displayName = mounted && user?.fullName ? user.fullName : "Customer";
 
@@ -88,6 +112,16 @@ export function AccountSidebar() {
           );
         })}
 
+        {isAdmin && (
+          <Link
+            href="/admin"
+            className="flex items-center space-x-3 px-4 py-3 rounded-xl text-xs font-bold uppercase tracking-wider bg-brand-black text-brand-ivory hover:bg-brand-black-light transition-all mt-2"
+          >
+            <ShieldCheck className="h-4 w-4 stroke-[1.8]" />
+            <span>Admin Panel</span>
+          </Link>
+        )}
+
         <button
           type="button"
           onClick={handleLogout}
@@ -114,6 +148,14 @@ export function AccountSidebar() {
             {item.name}
           </Link>
         ))}
+        {isAdmin && (
+          <Link
+            href="/admin"
+            className="whitespace-nowrap flex-shrink-0 text-center py-2.5 px-3.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-brand-black text-brand-ivory"
+          >
+            Admin Panel
+          </Link>
+        )}
         <button
           type="button"
           onClick={handleLogout}
