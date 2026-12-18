@@ -98,7 +98,7 @@ export default function AdminProductsPage() {
 
         <Button
           asChild
-          className="rounded-full bg-gold hover:bg-gold-hover text-dark font-semibold text-xs uppercase tracking-wider px-6 py-3 shadow-md self-start sm:self-auto"
+          className="rounded-full bg-gold hover:bg-gold-hover text-cream font-semibold text-xs uppercase tracking-wider px-6 py-3 shadow-md self-start sm:self-auto"
         >
           <Link href="/admin/products/new" className="inline-flex items-center space-x-2">
             <Plus className="h-4 w-4 stroke-[2.5]" />

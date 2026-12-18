@@ -438,7 +438,7 @@ export default function AddProductPage() {
             <Button
               type="submit"
               disabled={saving}
-              className="rounded-full bg-gold hover:bg-gold-hover text-dark font-semibold text-xs uppercase tracking-wider px-8 py-3 shadow-md"
+              className="rounded-full bg-gold hover:bg-gold-hover text-cream font-semibold text-xs uppercase tracking-wider px-8 py-3 shadow-md"
             >
               {saving ? (
                 <span className="inline-flex items-center space-x-2">

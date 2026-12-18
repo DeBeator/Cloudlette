@@ -73,7 +73,7 @@ function OrderTimelineStepper({ status }: { status: Order["status"] }) {
               <div
                 className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
                   isCompleted
-                    ? "bg-gold text-dark ring-2 ring-gold/40 shadow-xs"
+                    ? "bg-gold text-cream ring-2 ring-gold/40 shadow-xs"
                     : "bg-white text-dark-muted border-2 border-blush/60"
                 }`}
               >

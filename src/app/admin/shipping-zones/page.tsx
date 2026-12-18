@@ -143,7 +143,7 @@ export default function AdminShippingZonesPage() {
         <Button
           type="button"
           onClick={openCreate}
-          className="rounded-full bg-gold hover:bg-gold-hover text-dark font-semibold text-xs uppercase tracking-wider px-6 py-3 shadow-md self-start sm:self-auto inline-flex items-center space-x-2"
+          className="rounded-full bg-gold hover:bg-gold-hover text-cream font-semibold text-xs uppercase tracking-wider px-6 py-3 shadow-md self-start sm:self-auto inline-flex items-center space-x-2"
         >
           <Plus className="h-4 w-4 stroke-[2.5]" />
           <span>Add Shipping Zone</span>
@@ -215,7 +215,7 @@ export default function AdminShippingZonesPage() {
             <Button
               type="submit"
               disabled={saving}
-              className="rounded-full px-6 bg-dark text-cream hover:bg-gold hover:text-dark text-xs font-semibold uppercase tracking-wider"
+              className="rounded-full px-6 bg-dark text-cream hover:bg-gold-hover hover:text-cream text-xs font-semibold uppercase tracking-wider"
             >
               {saving ? "Saving..." : editingId ? "Update Zone" : "Create Zone"}
             </Button>

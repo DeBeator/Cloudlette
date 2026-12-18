@@ -114,7 +114,7 @@ export default function AccountPage() {
               <div className="pt-2">
                 <Button
                   type="submit"
-                  className="rounded-full bg-gold hover:bg-gold-hover text-dark font-semibold text-xs uppercase tracking-wider px-8 py-3.5 shadow-md transition-all duration-300"
+                  className="rounded-full bg-gold hover:bg-gold-hover text-cream font-semibold text-xs uppercase tracking-wider px-8 py-3.5 shadow-md transition-all duration-300"
                 >
                   Save Changes
                 </Button>

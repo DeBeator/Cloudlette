@@ -499,7 +499,7 @@ export default function EditProductPage(props: {
                   onClick={() => setIsActive(true)}
                   className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider transition-all ${
                     isActive
-                      ? "bg-gold text-dark shadow-xs"
+                      ? "bg-gold text-cream shadow-xs"
                       : "bg-cream-light text-dark-muted border border-blush/60"
                   }`}
                 >
@@ -524,7 +524,7 @@ export default function EditProductPage(props: {
             <Button
               type="submit"
               disabled={savingProduct}
-              className="rounded-full bg-gold hover:bg-gold-hover text-dark font-semibold text-xs uppercase tracking-wider px-8 py-3 shadow-md"
+              className="rounded-full bg-gold hover:bg-gold-hover text-cream font-semibold text-xs uppercase tracking-wider px-8 py-3 shadow-md"
             >
               {savingProduct ? "Saving..." : "Save Product Details"}
             </Button>
@@ -565,7 +565,7 @@ export default function EditProductPage(props: {
                 >
                   <Image src={img.url} alt={name} fill className="object-cover" />
                   {img.isPrimary && (
-                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-gold text-dark text-[10px] font-bold uppercase">
+                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-gold text-cream text-[10px] font-bold uppercase">
                       Primary
                     </span>
                   )}

@@ -78,7 +78,7 @@ export default function WishlistPage() {
               <div className="pt-2">
                 <Link
                   href="/shop"
-                  className="inline-flex items-center space-x-2 px-6 py-3 rounded-full bg-dark text-cream hover:bg-gold hover:text-dark text-xs font-semibold uppercase tracking-wider transition-colors shadow-md"
+                  className="inline-flex items-center space-x-2 px-6 py-3 rounded-full bg-dark text-cream hover:bg-gold-hover hover:text-cream text-xs font-semibold uppercase tracking-wider transition-colors shadow-md"
                 >
                   <span>Shop Collection</span>
                   <ArrowRight className="w-4 h-4" />

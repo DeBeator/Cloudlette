@@ -202,7 +202,7 @@ export default function AddressesPage() {
             <Button
               type="button"
               onClick={openCreateForm}
-              className="rounded-full px-5 py-2.5 bg-dark text-cream hover:bg-gold hover:text-dark text-xs font-semibold uppercase tracking-wider inline-flex items-center space-x-2"
+              className="rounded-full px-5 py-2.5 bg-dark text-cream hover:bg-gold-hover hover:text-cream text-xs font-semibold uppercase tracking-wider inline-flex items-center space-x-2"
             >
               <Plus className="w-4 h-4" />
               <span>Add Address</span>
@@ -372,7 +372,7 @@ export default function AddressesPage() {
                     <Button
                       type="submit"
                       disabled={saving}
-                      className="rounded-full px-6 bg-dark text-cream hover:bg-gold hover:text-dark text-xs font-semibold uppercase tracking-wider"
+                      className="rounded-full px-6 bg-dark text-cream hover:bg-gold-hover hover:text-cream text-xs font-semibold uppercase tracking-wider"
                     >
                       {saving ? (
                         <span className="inline-flex items-center space-x-2">

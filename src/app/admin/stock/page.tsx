@@ -406,7 +406,7 @@ export default function AdminStockPage() {
               <Button
                 type="button"
                 onClick={handleStockUpdateConfirm}
-                className="rounded-full bg-gold hover:bg-gold-hover text-dark font-semibold text-xs uppercase tracking-wider px-6 py-2.5 shadow-md"
+                className="rounded-full bg-gold hover:bg-gold-hover text-cream font-semibold text-xs uppercase tracking-wider px-6 py-2.5 shadow-md"
               >
                 Confirm Update
               </Button>

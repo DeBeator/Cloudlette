@@ -122,7 +122,7 @@ export default function OrdersListPage() {
               </div>
               <Button
                 asChild
-                className="rounded-full bg-gold hover:bg-gold-hover text-dark font-semibold text-xs uppercase tracking-wider px-6 py-3 shadow-md"
+                className="rounded-full bg-gold hover:bg-gold-hover text-cream font-semibold text-xs uppercase tracking-wider px-6 py-3 shadow-md"
               >
                 <Link href="/shop" className="inline-flex items-center space-x-2">
                   <ShoppingBag className="h-4 w-4" />

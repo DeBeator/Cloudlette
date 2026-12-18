@@ -263,7 +263,7 @@ function OrderConfirmationContent() {
           </Button>
           <Button
             asChild
-            className="w-full sm:w-auto rounded-full bg-gold hover:bg-gold-hover text-dark px-8 py-3.5 text-xs uppercase tracking-wider font-semibold shadow-md"
+            className="w-full sm:w-auto rounded-full bg-gold hover:bg-gold-hover text-cream px-8 py-3.5 text-xs uppercase tracking-wider font-semibold shadow-md"
           >
             <Link href="/shop" className="inline-flex items-center space-x-2">
               <ShoppingBag className="h-4 w-4" />
