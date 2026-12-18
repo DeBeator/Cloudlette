@@ -319,6 +319,16 @@ export function Header() {
               </AnimatePresence>
             </div>
 
+            {/* Admin Panel button — visible only to authenticated admins */}
+            {mounted && isAuthenticated && user?.role === "admin" && (
+              <Link
+                href="/admin"
+                className="hidden sm:inline-flex items-center px-3.5 py-1.5 rounded-full bg-brand-black text-brand-ivory hover:bg-brand-black-light text-xs font-bold uppercase tracking-wider transition-colors whitespace-nowrap"
+              >
+                Admin Panel
+              </Link>
+            )}
+
             {/* User Account / Sign In */}
             {mounted && isAuthenticated && user ? (
               <div className="relative" ref={dropdownRef}>
@@ -370,6 +380,16 @@ export function Header() {
                       <Heart className="h-3.5 w-3.5 mr-2 stroke-[1.8]" />
                       Wishlist
                     </Link>
+
+                    {user.role === "admin" && (
+                      <Link
+                        href="/admin"
+                        onClick={() => setUserDropdownOpen(false)}
+                        className="flex items-center px-4 py-2.5 text-xs font-bold text-brand-black hover:bg-brand-butter/50 border-t border-brand-beige/40 transition-colors"
+                      >
+                        Admin Panel
+                      </Link>
+                    )}
 
                     <button
                       type="button"
