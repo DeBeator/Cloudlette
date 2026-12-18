@@ -136,8 +136,8 @@ export function HeroSection() {
                   ✦
                 </span>
                 <div className="text-left pr-1">
-                  <p className="text-[10px] font-bold uppercase tracking-wider">Boutique Edit</p>
-                  <p className="text-[11px] text-brand-taupe-dark">New Drops Weekly</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider">THE CLOUDLETTE EXPERIENCE</p>
+                  <p className="text-[11px] text-brand-taupe-dark">Thoughtfully picked</p>
                 </div>
               </div>
             </div>
