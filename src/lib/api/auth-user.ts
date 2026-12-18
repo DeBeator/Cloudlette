@@ -52,8 +52,15 @@ export function mapBackendUser(payload: unknown, fallback?: Partial<User>): User
     fallback?.phone;
 
   const rawRole = typeof candidate.role === "string" ? candidate.role.toLowerCase() : undefined;
+  const rolesArray = Array.isArray(candidate.roles)
+    ? candidate.roles.map((r) => String(r).toLowerCase())
+    : [];
   const role: User["role"] =
-    rawRole === "admin" ? "admin" : rawRole === "customer" ? "customer" : fallback?.role;
+    rawRole === "admin" || rolesArray.includes("admin")
+      ? "admin"
+      : rawRole === "customer" || rolesArray.includes("customer")
+        ? "customer"
+        : fallback?.role;
 
   const id =
     (typeof candidate.id === "string" && candidate.id) ||
