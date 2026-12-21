@@ -238,12 +238,12 @@ export function ShopCatalog({
 
   const hasActiveFilters = Boolean(
     (!forcedCategory && categoryParam !== "all") ||
-      colorParam ||
-      sizeParam ||
-      minPriceParam ||
-      maxPriceParam ||
-      availabilityParam !== "all" ||
-      queryParam
+    colorParam ||
+    sizeParam ||
+    minPriceParam ||
+    maxPriceParam ||
+    availabilityParam !== "all" ||
+    queryParam
   );
 
   return (
@@ -816,8 +816,8 @@ export function ShopCatalog({
                         product.tags.includes("fast-selling")
                           ? "SELLING FAST"
                           : product.tags.includes("new-arrival")
-                          ? "NEW"
-                          : undefined
+                            ? "NEW"
+                            : undefined
                       }
                       badgeType={product.tags.includes("fast-selling") ? "hot" : "new"}
                     />

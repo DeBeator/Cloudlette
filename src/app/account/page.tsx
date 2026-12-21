@@ -20,6 +20,13 @@ export default function AccountPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [rewardsLoading, setRewardsLoading] = useState(true);
+  const [rewardsError, setRewardsError] = useState<string | null>(null);
+  const [rewards, setRewards] = useState<{
+    points: number;
+    cashValue: number | null;
+    tier: string | null;
+  } | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -27,6 +34,47 @@ export default function AccountPage() {
       setEmail(user.email || "");
       setPhone(user.phone || "");
     }
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    setRewardsLoading(true);
+    setRewardsError(null);
+
+    fetch("/api/rewards/me", { credentials: "include" })
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(
+            typeof data?.message === "string"
+              ? data.message
+              : "Unable to load loyalty points."
+          );
+        }
+        return data;
+      })
+      .then((data) => {
+        if (cancelled) return;
+        setRewards({
+          points: typeof data?.points === "number" ? data.points : 0,
+          cashValue: typeof data?.cashValue === "number" ? data.cashValue : null,
+          tier: typeof data?.tier === "string" ? data.tier : null,
+        });
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setRewardsError(
+          err instanceof Error ? err.message : "Unable to load loyalty points."
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setRewardsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   const handleSaveChanges = (e: React.FormEvent) => {
@@ -56,6 +104,43 @@ export default function AccountPage() {
               </h1>
               <span className="absolute bottom-0 left-0 w-16 h-0.5 bg-gold rounded-full" />
             </div>
+          </div>
+
+          {/* Loyalty Points */}
+          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-blush/60 shadow-xs max-w-xl">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold-hover block">
+                  LOYALTY REWARDS
+                </span>
+                <h2 className="font-heading text-2xl text-dark mt-1">
+                  Your Points
+                </h2>
+              </div>
+              {rewards?.tier && (
+                <span className="px-3 py-1 rounded-full text-xs font-semibold bg-cream text-dark border border-blush/60">
+                  {rewards.tier}
+                </span>
+              )}
+            </div>
+
+            {rewardsLoading ? (
+              <div className="mt-4 h-10 w-36 rounded-xl bg-cream/70 animate-pulse" />
+            ) : rewardsError ? (
+              <p className="mt-3 text-sm text-dark-muted">{rewardsError}</p>
+            ) : (
+              <div className="mt-4 flex items-baseline gap-3">
+                <span className="font-heading text-3xl sm:text-4xl text-dark">
+                  {(rewards?.points ?? 0).toLocaleString()}
+                </span>
+                <span className="text-sm text-dark-muted">pts</span>
+                {rewards?.cashValue !== null && rewards?.cashValue !== undefined && (
+                  <span className="text-sm text-dark-muted ml-2">
+                    (₦{rewards.cashValue.toLocaleString()})
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Form */}
