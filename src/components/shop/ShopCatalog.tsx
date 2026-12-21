@@ -36,7 +36,7 @@ const CATEGORIES = [
 
 export function ShopCatalog({
   forcedCategory,
-  title = "Cloudlette",
+  title = "The Collection",
   description,
   showSearchInput = false,
 }: ShopCatalogProps) {

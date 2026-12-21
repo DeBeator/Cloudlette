@@ -45,6 +45,7 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
   const [selectedColor, setSelectedColor] = useState<string>("");
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [quantity, setQuantity] = useState<number>(1);
+  const [activeImageIdx, setActiveImageIdx] = useState<number>(0);
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
 
   // Accordion state: "details" | "composition" | "fit" | null
@@ -302,37 +303,45 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
 
         {/* 2-Column Split: Image Grid Left, Product Info Right */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-          {/* Left Column: 2-Column Image Grid (Stacked, 1 col on mobile) */}
+          {/* Left Column: Thumbnail Strip + Large Main Image */}
           <div className="lg:col-span-7 xl:col-span-7">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {product.images.length > 0 ? (
-                product.images.map((imgUrl, idx) => (
-                  <div
-                    key={idx}
-                    className="relative aspect-square w-full rounded-2xl overflow-hidden bg-cream-light border border-blush/50 shadow-xs"
-                  >
-                    <Image
-                      src={imgUrl}
-                      alt={`${product.name} view ${idx + 1}`}
-                      fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 32vw"
-                      priority={idx < 2}
-                      className="object-cover object-center w-full h-full"
-                    />
-
-                    {/* Sale badge on first image if discount exists */}
-                    {idx === 0 && hasDiscount && (
-                      <div className="absolute top-3.5 left-3.5 z-10">
-                        <span className="bg-rose-600 text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-md">
-                          Save {discountPercent}%
-                        </span>
-                      </div>
-                    )}
+            {product.images.length > 0 ? (
+              <div className="flex flex-col-reverse sm:flex-row gap-3 sm:gap-4">
+                {product.images.length > 1 && (
+                  <div className="flex sm:flex-col gap-2.5 overflow-x-auto sm:overflow-y-auto sm:max-h-[540px] pb-1 sm:pb-0 sm:w-20 flex-shrink-0">
+                    {product.images.map((imgUrl, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setActiveImageIdx(idx)}
+                        aria-label={`View image ${idx + 1}`}
+                        className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border-2 flex-shrink-0 transition-all ${
+                          activeImageIdx === idx
+                            ? "border-brand-black shadow-xs"
+                            : "border-blush/50 opacity-75 hover:opacity-100"
+                        }`}
+                      >
+                        <Image
+                          src={imgUrl}
+                          alt={`${product.name} thumbnail ${idx + 1}`}
+                          fill
+                          sizes="80px"
+                          className="object-cover object-center"
+                        />
+                      </button>
+                    ))}
                   </div>
-                ))
-              ) : (
-                <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-cream-light border border-blush/50 shadow-xs flex items-center justify-center text-dark-muted">
-                  <ShoppingBag className="w-14 h-14 opacity-35" aria-hidden="true" />
+                )}
+
+                <div className="relative flex-1 aspect-square w-full rounded-2xl overflow-hidden bg-cream-light border border-blush/50 shadow-xs">
+                  <Image
+                    src={product.images[activeImageIdx] || product.images[0]}
+                    alt={product.name}
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 45vw"
+                    priority
+                    className="object-cover object-center w-full h-full"
+                  />
                   {hasDiscount && (
                     <div className="absolute top-3.5 left-3.5 z-10">
                       <span className="bg-rose-600 text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-md">
@@ -341,8 +350,12 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
                     </div>
                   )}
                 </div>
-              )}
-            </div>
+              </div>
+            ) : (
+              <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-cream-light border border-blush/50 shadow-xs flex items-center justify-center text-dark-muted">
+                <ShoppingBag className="w-14 h-14 opacity-35" aria-hidden="true" />
+              </div>
+            )}
           </div>
 
           {/* Right Column: Product Info & Actions */}
