@@ -252,7 +252,11 @@ export function ShopCatalog({
       <div className="text-left space-y-4 mb-8 border-b border-blush/40 pb-6">
         <div>
           <h1 className="font-heading text-4xl sm:text-5xl font-bold text-dark">
-            {title}
+            {forcedCategory
+              ? title
+              : categoryParam !== "all"
+                ? CATEGORIES.find((c) => c.id === categoryParam)?.label || title
+                : title}
           </h1>
           {description && (
             <p className="text-xs sm:text-sm text-dark-muted font-light max-w-2xl leading-relaxed mt-1">
