@@ -265,9 +265,6 @@ export function Header() {
               className="inline-flex items-center space-x-1.5 font-handwriting text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-brand-black hover:opacity-90 transition-opacity select-none"
             >
               <span>Cloudlette</span>
-              <span className="text-2xl text-brand-black inline-block transform -rotate-6">
-                ♡
-              </span>
             </Link>
           </div>
 
@@ -467,7 +464,7 @@ export function Header() {
                     onClick={() => setMobileMenuOpen(false)}
                     className="font-handwriting text-3xl font-bold tracking-tight text-brand-black"
                   >
-                    Cloudlette ♡
+                    Cloudlette
                   </Link>
                   <button
                     type="button"

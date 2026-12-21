@@ -41,11 +41,10 @@ export function Footer() {
               className="inline-flex items-center space-x-1.5 font-handwriting text-4xl sm:text-5xl font-bold tracking-tight text-brand-ivory hover:text-brand-butter transition-colors"
             >
               <span>Cloudlette</span>
-              <span className="text-2xl text-brand-butter inline-block">♡</span>
             </Link>
 
             <p className="text-brand-ivory/80 text-sm sm:text-base leading-relaxed font-light max-w-md">
-              Your daily dose of chic. Handcrafted luxury bags, statement heels, and lovely everyday tops — curated with love in Lagos.
+              Thoughtfully curated bags, shoes and everyday essentials. Discover pieces that make getting dressed a little more exciting. Based in Lagos, Nigeria.
             </p>
 
             <div className="flex items-center space-x-3 pt-2">
@@ -143,11 +142,9 @@ export function Footer() {
 
         {/* Bottom bar */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-brand-ivory/50 font-light tracking-wider">
-          <p>© {currentYear} Cloudlette. Handcrafted & curated with love.</p>
+          <p>© {currentYear} Cloudlette.</p>
           <div className="flex items-center space-x-2">
-            <span>Made with</span>
-            <span className="text-brand-butter">♡</span>
-            <span>in Lagos, Nigeria</span>
+            <span>Lagos, Nigeria</span>
           </div>
         </div>
       </div>

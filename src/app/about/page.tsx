@@ -78,7 +78,7 @@ export default function AboutPage() {
                   Lagos Based
                 </h3>
                 <p className="text-xs sm:text-sm text-dark-muted font-light leading-relaxed">
-                  We&apos;re at Berger. Come say hi.
+                  We&apos;re at Berger.
                 </p>
               </div>
 

@@ -18,7 +18,7 @@ export function CategorySection() {
       slug: "bags",
       tagline: "Structured leather totes, clutches & woven bags",
       href: "/shop/bags",
-      badge: "Handcrafted",
+      badge: "",
       image: bagImg,
     },
     {
@@ -54,10 +54,7 @@ export function CategorySection() {
           </div>
 
           <h2 className="font-handwriting font-bold text-3xl sm:text-4xl lg:text-5xl text-brand-black">
-            Shop by Category{" "}
-            <span className="inline-block text-brand-black transform -rotate-12 ml-1">
-              ♡
-            </span>
+            Shop by Category
           </h2>
 
           <p className="text-xs sm:text-sm md:text-base font-normal text-brand-taupe-dark leading-relaxed">
@@ -102,9 +99,11 @@ export function CategorySection() {
 
                 {/* Overlay Text info at bottom of image */}
                 <div className="absolute bottom-4 inset-x-4 z-10 text-brand-ivory space-y-0.5">
-                  <p className="text-[11px] uppercase tracking-widest text-brand-butter font-semibold">
-                    {cat.badge}
-                  </p>
+                  {cat.badge && (
+                    <p className="text-[11px] uppercase tracking-widest text-brand-butter font-semibold">
+                      {cat.badge}
+                    </p>
+                  )}
                   <h3 className="font-handwriting text-2xl sm:text-3xl font-bold tracking-wide">
                     {cat.name}
                   </h3>
