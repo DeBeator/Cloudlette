@@ -10,7 +10,7 @@ interface CategoryPageProps {
 const CATEGORY_DATA: Record<
   string,
   {
-    internalCategory: "bag" | "shoe" | "top" | "new-arrival" | "fast-selling";
+    internalCategory: "bag" | "shoe" | "top" | "jean" | "stockings" | "new-arrival" | "fast-selling";
     title: string;
     description: string;
     metaTitle: string;
@@ -79,6 +79,27 @@ const CATEGORY_DATA: Record<
     description: "",
     metaTitle: "Fast Selling",
     metaDescription: "Discover our most popular bags, shoes, and tops at Cloudlette.",
+  },
+  jean: {
+    internalCategory: "jean",
+    title: "Jean",
+    description: "",
+    metaTitle: "Jean | Cloudlette",
+    metaDescription: "Shop jeans at Cloudlette.",
+  },
+  jeans: {
+    internalCategory: "jean",
+    title: "Jean",
+    description: "",
+    metaTitle: "Jean | Cloudlette",
+    metaDescription: "Shop jeans at Cloudlette.",
+  },
+  stockings: {
+    internalCategory: "stockings",
+    title: "Stockings",
+    description: "",
+    metaTitle: "Stockings | Cloudlette",
+    metaDescription: "Shop stockings at Cloudlette.",
   },
 };
 

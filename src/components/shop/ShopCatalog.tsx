@@ -17,7 +17,7 @@ type SortOption = "newest" | "best-selling" | "price-asc" | "price-desc";
 type AvailabilityOption = "all" | "in-stock" | "out-of-stock";
 
 interface ShopCatalogProps {
-  forcedCategory?: "bag" | "shoe" | "top" | "new-arrival" | "fast-selling";
+  forcedCategory?: "bag" | "shoe" | "top" | "jean" | "stockings" | "new-arrival" | "fast-selling";
   title?: string;
   description?: string;
   showSearchInput?: boolean;
@@ -28,6 +28,8 @@ const CATEGORIES = [
   { id: "bag", label: "Bags" },
   { id: "shoe", label: "Shoes" },
   { id: "top", label: "Tops" },
+  { id: "jean", label: "Jean" },
+  { id: "stockings", label: "Stockings" },
   { id: "new-arrival", label: "New Arrivals" },
   { id: "fast-selling", label: "Fast Selling" },
 ];
@@ -53,9 +55,11 @@ export function ShopCatalog({
         ? "shoe"
         : rawCategoryParam === "tops"
           ? "top"
-          : rawCategoryParam === "new-arrivals"
-            ? "new-arrival"
-            : rawCategoryParam;
+          : rawCategoryParam === "jeans"
+            ? "jean"
+            : rawCategoryParam === "new-arrivals"
+              ? "new-arrival"
+              : rawCategoryParam;
   const colorParam = searchParams?.get("color") || "";
   const sizeParam = searchParams?.get("size") || "";
   const minPriceParam = searchParams?.get("minPrice") || "";

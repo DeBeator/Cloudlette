@@ -33,6 +33,8 @@ export const CATEGORY_SLUGS = [
   "bags",
   "shoes",
   "tops",
+  "jean",
+  "stockings",
   "new-arrivals",
   "fast-selling",
 ] as const;

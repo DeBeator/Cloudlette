@@ -27,6 +27,8 @@ const CATEGORY_TABS = [
   { name: "BAGS", href: "/shop?category=bags", categoryParam: "bags" },
   { name: "SHOES", href: "/shop?category=shoes", categoryParam: "shoes" },
   { name: "TOPS", href: "/shop?category=tops", categoryParam: "tops" },
+  { name: "JEAN", href: "/shop?category=jean", categoryParam: "jean" },
+  { name: "STOCKINGS", href: "/shop?category=stockings", categoryParam: "stockings" },
   { name: "NEW ARRIVALS", href: "/shop?category=new-arrivals", categoryParam: "new-arrivals" },
   { name: "FAST SELLING", href: "/shop?category=fast-selling", categoryParam: "fast-selling" },
 ];
