@@ -84,6 +84,10 @@ export async function GET(
         product: {
           ...mapped,
           categoryId: rawProduct.categoryId ?? "",
+          costPrice:
+            typeof (rawProduct as { costPrice?: unknown }).costPrice === "number"
+              ? (rawProduct as { costPrice?: number }).costPrice
+              : 0,
           isActive: rawProduct.isActive ?? true,
           imageEntries,
         },
@@ -144,6 +148,13 @@ export async function PUT(
       { status: 400 }
     );
   }
+  const costPriceRes = validatePrice(body.costPrice ?? 0);
+  if (!costPriceRes.ok) {
+    return NextResponse.json(
+      { error: costPriceRes.error, fieldErrors: { costPrice: costPriceRes.error } },
+      { status: 400 }
+    );
+  }
   const categoryId = typeof body.categoryId === "string" ? body.categoryId.trim() : "";
   if (!categoryId) {
     return NextResponse.json(
@@ -162,6 +173,7 @@ export async function PUT(
         name: nameRes.value,
         description: descRes.value,
         price: priceRes.value,
+        costPrice: costPriceRes.value,
         isActive: Boolean(body.isActive ?? true),
       }),
     },

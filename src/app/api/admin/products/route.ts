@@ -135,6 +135,13 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
+  const costPriceRes = validatePrice(body.costPrice ?? 0);
+  if (!costPriceRes.ok) {
+    return NextResponse.json(
+      { error: costPriceRes.error, fieldErrors: { costPrice: costPriceRes.error } },
+      { status: 400 }
+    );
+  }
   const categoryId = typeof body.categoryId === "string" ? body.categoryId.trim() : "";
   if (!categoryId) {
     return NextResponse.json(
@@ -152,6 +159,7 @@ export async function POST(request: Request) {
         name: nameRes.value,
         description: descRes.value,
         price: priceRes.value,
+        costPrice: costPriceRes.value,
       }),
     },
     request

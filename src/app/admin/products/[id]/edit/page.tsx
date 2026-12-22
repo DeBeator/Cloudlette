@@ -65,6 +65,7 @@ export default function EditProductPage(props: {
   const [categoryId, setCategoryId] = useState<string>("bag");
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
+  const [costPrice, setCostPrice] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [variants, setVariants] = useState<VariantInput[]>([]);
   const [imageEntries, setImageEntries] = useState<ImageEntry[]>([]);
@@ -88,6 +89,7 @@ export default function EditProductPage(props: {
       setCategoryId(p.categoryId || data.categories?.[0]?.id || "");
       setDescription(p.description || "");
       setPrice(String(p.price ?? 0));
+      setCostPrice(String(p.costPrice ?? 0));
       setIsActive(p.isActive !== false);
       setImageEntries(Array.isArray(p.imageEntries) ? p.imageEntries : []);
       setVariants(
@@ -298,6 +300,7 @@ export default function EditProductPage(props: {
           name: name.trim(),
           description: description.trim(),
           price: Number(price),
+          costPrice: Number(costPrice || 0),
           isActive,
         }),
       });
@@ -478,6 +481,30 @@ export default function EditProductPage(props: {
                   className="pl-9 bg-white border-blush/60 focus:border-gold rounded-xl py-3 px-4 text-sm font-mono"
                 />
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wider text-dark block">
+                Cost Price (₦)
+              </label>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-dark font-bold font-mono text-sm">
+                  ₦
+                </span>
+                <Input
+                  type="number"
+                  min="0"
+                  value={costPrice}
+                  onChange={(e) => setCostPrice(e.target.value)}
+                  className="pl-9 bg-white border-blush/60 focus:border-gold rounded-xl py-3 px-4 text-sm font-mono"
+                />
+              </div>
+              {price && (
+                <p className="text-xs text-dark-muted">
+                  Profit per item: ₦
+                  {Math.max(0, Number(price || 0) - Number(costPrice || 0)).toLocaleString()}
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5 md:col-span-2">

@@ -37,6 +37,7 @@ export default function AddProductPage() {
   const [categories, setCategories] = useState<AdminCategoryOption[]>([]);
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
+  const [costPrice, setCostPrice] = useState("");
   const [isActive] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -116,6 +117,7 @@ export default function AddProductPage() {
           name: name.trim(),
           description: description.trim(),
           price: Number(price),
+          costPrice: Number(costPrice || 0),
         }),
       });
       const createData = await createRes.json();
@@ -262,6 +264,31 @@ export default function AddProductPage() {
                   className="pl-9 bg-white border-blush/60 focus:border-gold rounded-xl py-3 px-4 text-sm font-mono"
                 />
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold uppercase tracking-wider text-dark block">
+                Cost Price (₦)
+              </label>
+              <div className="relative">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-dark font-bold font-mono text-sm">
+                  ₦
+                </span>
+                <Input
+                  type="number"
+                  min="0"
+                  placeholder="0"
+                  value={costPrice}
+                  onChange={(e) => setCostPrice(e.target.value)}
+                  className="pl-9 bg-white border-blush/60 focus:border-gold rounded-xl py-3 px-4 text-sm font-mono"
+                />
+              </div>
+              {price && (
+                <p className="text-xs text-dark-muted">
+                  Profit per item: ₦
+                  {Math.max(0, Number(price || 0) - Number(costPrice || 0)).toLocaleString()}
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5 md:col-span-2">

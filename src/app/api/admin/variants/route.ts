@@ -27,6 +27,13 @@ export async function POST(request: Request) {
   const priceRes = validatePrice(body.price);
   if (!priceRes.ok) return NextResponse.json({ error: priceRes.error }, { status: 400 });
 
+  let costPrice: number | null = null;
+  if (body.costPrice !== undefined && body.costPrice !== null && body.costPrice !== "") {
+    const costRes = validatePrice(body.costPrice);
+    if (!costRes.ok) return NextResponse.json({ error: costRes.error }, { status: 400 });
+    costPrice = costRes.value;
+  }
+
   const stockRes = validateStock(body.stock);
   if (!stockRes.ok) return NextResponse.json({ error: stockRes.error }, { status: 400 });
 
@@ -49,6 +56,7 @@ export async function POST(request: Request) {
         price: priceRes.value,
         stock: stockRes.value,
         sku: skuRes.value,
+        ...(costPrice !== null ? { costPrice } : {}),
       }),
     },
     request
