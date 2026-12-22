@@ -145,27 +145,16 @@ export function ProductCard({ product, badge }: ProductCardProps) {
           </h3>
         </Link>
 
-        {/* Price & Mobile '+' Button Row */}
-        <div className="flex items-center justify-between pt-1">
-          <p className="text-brand-black font-bold text-base sm:text-lg font-mono">
+        {/* Price & Mobile Options Row */}
+        <div className="flex items-center justify-between gap-2 pt-1">
+          <p className="text-brand-black font-bold text-sm sm:text-lg font-mono truncate">
             {formatPrice(product.price)}
           </p>
 
-          {/* Mobile small '+' icon button */}
-          {canQuickAdd ? (
-            <button
-              type="button"
-              onClick={handleAddToCart}
-              className="w-8 h-8 rounded-full bg-brand-black text-brand-ivory flex items-center justify-center hover:bg-brand-black-light transition-colors md:hidden shadow-xs flex-shrink-0"
-              title="Add to Cart"
-              aria-label="Add to Cart"
-            >
-              <Plus className="h-4 w-4 stroke-[2.5]" />
-            </button>
-          ) : !isOutOfStock ? (
+          {!isOutOfStock ? (
             <Link
               href={`/product/${product.slug}`}
-              className="inline-flex h-8 items-center rounded-full bg-brand-black px-3 text-[10px] font-bold uppercase tracking-wide text-brand-ivory transition-colors hover:bg-brand-black-light md:hidden"
+              className="inline-flex h-8 shrink-0 items-center rounded-full bg-brand-black px-2.5 text-[10px] font-bold uppercase tracking-wide text-brand-ivory transition-colors hover:bg-brand-black-light md:hidden"
             >
               Options
             </Link>
