@@ -75,9 +75,9 @@ const CATEGORY_DATA: Record<
   },
   "fast-selling": {
     internalCategory: "fast-selling",
-    title: "Fast Selling",
+    title: "Best Sellers",
     description: "",
-    metaTitle: "Fast Selling",
+    metaTitle: "Best Sellers",
     metaDescription: "Discover our most popular bags, shoes, and tops at Cloudlette.",
   },
   jean: {

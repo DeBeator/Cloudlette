@@ -21,7 +21,7 @@ const QUICK_CATEGORIES = [
   { name: "Shoes", href: "/shop/shoes", icon: Footprints },
   { name: "Tops", href: "/shop/tops", icon: Shirt },
   { name: "New Arrivals", href: "/shop/new-arrivals", icon: Sparkles },
-  { name: "Fast-Selling", href: "/shop/fast-selling", icon: Flame },
+  { name: "Best Sellers", href: "/shop/fast-selling", icon: Flame },
 ];
 
 export function HeroSection() {
