@@ -72,7 +72,9 @@ export default function EditProductPage(props: {
   const loadLiveProduct = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/products/${params.id}`);
+      const res = await fetch(`/api/admin/products/${params.id}`, {
+        cache: "no-store",
+      });
       const data = await res.json();
       if (!res.ok || !data?.product) {
         setProduct(undefined);
@@ -305,6 +307,7 @@ export default function EditProductPage(props: {
       }
       showToast("Product Updated", `"${name.trim()}" saved.`);
       await loadLiveProduct();
+      router.refresh();
     } catch (err: unknown) {
       showToast(
         "Update Failed",
