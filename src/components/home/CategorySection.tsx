@@ -30,7 +30,7 @@ export function CategorySection() {
       image: shoeImg,
     },
     {
-      name: "Cute tops",
+      name: "Tops",
       slug: "tops",
       tagline: "Cream knitwear, silk blouses & ribbed tops",
       href: "/shop/tops",
@@ -58,7 +58,7 @@ export function CategorySection() {
           </h2>
 
           <p className="text-xs sm:text-sm md:text-base font-normal text-brand-taupe-dark leading-relaxed">
-            Thoughtfully curated edits crafted for confidence, effortless charm, and modern poise.
+            Pretty little finds to complement your everyday moments.
           </p>
         </div>
 
