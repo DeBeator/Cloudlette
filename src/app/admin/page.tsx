@@ -1,10 +1,94 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 
 export const dynamic = "force-dynamic";
 
+interface InventoryItem {
+  productName?: string;
+  name?: string;
+  sku?: string;
+  color?: string;
+  size?: string | null;
+  costPrice?: number;
+  sellingPrice?: number;
+  price?: number;
+  profitPerItem?: number;
+  quantityPurchased?: number;
+  quantitySold?: number;
+  remainingStock?: number;
+  stock?: number;
+  totalSales?: number;
+  grossProfit?: number;
+}
+
+interface InventorySummary {
+  totalSales?: number;
+  totalRevenue?: number;
+  grossProfit?: number;
+  totalGrossProfit?: number;
+  totalQuantitySold?: number;
+  totalRemainingStock?: number;
+  items?: InventoryItem[];
+  variants?: InventoryItem[];
+  products?: InventoryItem[];
+}
+
 export default function AdminOverviewPage() {
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [summary, setSummary] = useState<InventorySummary | null>(null);
+
+  const loadSummary = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/inventory-summary", {
+        credentials: "include",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          typeof data?.error === "string"
+            ? data.error
+            : "Unable to load inventory summary."
+        );
+      }
+      setSummary((data?.summary as InventorySummary) || null);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Unable to load inventory summary."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSummary();
+  }, [loadSummary]);
+
+  const items: InventoryItem[] = Array.isArray(summary)
+    ? (summary as unknown as InventoryItem[])
+    : summary?.items || summary?.variants || summary?.products || [];
+
+  // ASSUMED: summary totals may be top-level or derived from items
+  const totalSales =
+    summary?.totalSales ??
+    summary?.totalRevenue ??
+    items.reduce((acc, i) => acc + (i.totalSales ?? 0), 0);
+  const grossProfit =
+    summary?.grossProfit ??
+    summary?.totalGrossProfit ??
+    items.reduce((acc, i) => acc + (i.grossProfit ?? 0), 0);
+  const totalSold =
+    summary?.totalQuantitySold ??
+    items.reduce((acc, i) => acc + (i.quantitySold ?? 0), 0);
+  const totalRemaining =
+    summary?.totalRemainingStock ??
+    items.reduce((acc, i) => acc + (i.remainingStock ?? i.stock ?? 0), 0);
+
   return (
     <FadeInSection className="space-y-6">
       <div>
@@ -15,14 +99,137 @@ export default function AdminOverviewPage() {
           System Overview
         </h1>
       </div>
-      <div className="bg-white rounded-3xl p-8 sm:p-10 border border-blush/60 shadow-xs space-y-3">
-        <h2 className="font-heading text-xl font-bold text-dark">
-          Dashboard Stats Not Available Yet
-        </h2>
-        <p className="text-xs sm:text-sm text-dark-muted font-light leading-relaxed">
-          Admin dashboard statistics and order summaries are not available on the backend yet. Use Products, Stock, and Shipping Zones in the sidebar to manage your catalog.
-        </p>
-      </div>
+
+      {loading ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className="bg-white rounded-3xl p-6 border border-blush/60 h-28 animate-pulse"
+            />
+          ))}
+        </div>
+      ) : error ? (
+        <div className="bg-white rounded-3xl p-8 border border-blush/60 shadow-xs space-y-3">
+          <p className="text-sm text-dark-muted">{error}</p>
+          <button
+            type="button"
+            onClick={loadSummary}
+            className="text-xs font-semibold uppercase tracking-wider text-gold-hover underline"
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white rounded-3xl p-6 border border-blush/60 shadow-xs space-y-1">
+              <span className="text-xs font-semibold uppercase tracking-wider text-dark-muted">
+                Total Sales
+              </span>
+              <div className="font-heading text-3xl text-dark">
+                ₦{totalSales.toLocaleString()}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-3xl p-6 border border-blush/60 shadow-xs space-y-1">
+              <span className="text-xs font-semibold uppercase tracking-wider text-dark-muted">
+                Gross Profit
+              </span>
+              <div className="font-heading text-3xl text-dark">
+                ₦{grossProfit.toLocaleString()}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-3xl p-6 border border-blush/60 shadow-xs space-y-1">
+              <span className="text-xs font-semibold uppercase tracking-wider text-dark-muted">
+                Quantity Sold
+              </span>
+              <div className="font-heading text-3xl text-dark">
+                {totalSold.toLocaleString()}
+              </div>
+            </div>
+
+            <div className="bg-white rounded-3xl p-6 border border-blush/60 shadow-xs space-y-1">
+              <span className="text-xs font-semibold uppercase tracking-wider text-dark-muted">
+                Remaining Stock
+              </span>
+              <div className="font-heading text-3xl text-dark">
+                {totalRemaining.toLocaleString()}
+              </div>
+            </div>
+          </div>
+
+          {items.length > 0 && (
+            <div className="bg-white rounded-3xl border border-blush/60 shadow-xs overflow-hidden">
+              <div className="px-5 py-4 border-b border-blush/50">
+                <h2 className="font-heading text-lg text-dark">
+                  Inventory &amp; Profit Breakdown
+                </h2>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-blush/40 text-[11px] uppercase tracking-wider text-dark-muted">
+                      <th className="py-3 px-4">Product</th>
+                      <th className="py-3 px-4 text-right">Cost</th>
+                      <th className="py-3 px-4 text-right">Selling</th>
+                      <th className="py-3 px-4 text-right">Profit / Item</th>
+                      <th className="py-3 px-4 text-right">Sold</th>
+                      <th className="py-3 px-4 text-right">Stock</th>
+                      <th className="py-3 px-4 text-right">Gross Profit</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-blush/30">
+                    {items.map((item, idx) => {
+                      const selling = item.sellingPrice ?? item.price ?? 0;
+                      const cost = item.costPrice ?? 0;
+                      const profitPerItem =
+                        item.profitPerItem ?? Math.max(0, selling - cost);
+                      const sold = item.quantitySold ?? 0;
+                      const stock = item.remainingStock ?? item.stock ?? 0;
+                      const itemGross =
+                        item.grossProfit ?? profitPerItem * sold;
+                      return (
+                        <tr key={`${item.sku || item.name || idx}`}>
+                          <td className="py-2.5 px-4 font-medium text-dark">
+                            {item.productName || item.name || "—"}
+                            {(item.color || item.size) && (
+                              <span className="block text-xs text-dark-muted font-normal">
+                                {[item.color, item.size]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-4 text-right text-dark-muted">
+                            ₦{cost.toLocaleString()}
+                          </td>
+                          <td className="py-2.5 px-4 text-right text-dark">
+                            ₦{selling.toLocaleString()}
+                          </td>
+                          <td className="py-2.5 px-4 text-right text-dark">
+                            ₦{profitPerItem.toLocaleString()}
+                          </td>
+                          <td className="py-2.5 px-4 text-right text-dark">
+                            {sold.toLocaleString()}
+                          </td>
+                          <td className="py-2.5 px-4 text-right text-dark">
+                            {stock.toLocaleString()}
+                          </td>
+                          <td className="py-2.5 px-4 text-right font-medium text-dark">
+                            ₦{itemGross.toLocaleString()}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </>
+      )}
     </FadeInSection>
   );
 }

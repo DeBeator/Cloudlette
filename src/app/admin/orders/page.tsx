@@ -118,6 +118,7 @@ export default function AdminOrdersPage() {
               <thead>
                 <tr className="border-b border-blush/60 bg-cream-light/60 text-[11px] font-bold uppercase tracking-wider text-dark-muted">
                   <th className="py-3.5 px-4">Order</th>
+                  <th className="py-3.5 px-4">Customer</th>
                   <th className="py-3.5 px-4">Date</th>
                   <th className="py-3.5 px-4">Items</th>
                   <th className="py-3.5 px-4">Total</th>
@@ -134,6 +135,14 @@ export default function AdminOrdersPage() {
                       >
                         #{order.orderNumber || order.id.slice(0, 8)}
                       </Link>
+                    </td>
+                    <td className="py-3.5 px-4 text-xs">
+                      <div className="font-medium text-dark">
+                        {order.customer?.name || "—"}
+                      </div>
+                      {order.customer?.email && (
+                        <div className="text-dark-muted">{order.customer.email}</div>
+                      )}
                     </td>
                     <td className="py-3.5 px-4 text-dark-muted text-xs">
                       {order.date

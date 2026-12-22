@@ -17,7 +17,7 @@ export async function GET() {
 
   try {
     const { response, refreshedTokens, shouldClearCookies } = await backendFetch(
-      "/api/Order",
+      "/api/Order/admin/all",
       { method: "GET" }
     );
 
