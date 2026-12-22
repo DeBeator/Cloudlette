@@ -1,4 +1,5 @@
 import React from "react";
+import Image from "next/image";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import { Heart, MapPin, Package } from "lucide-react";
 
@@ -25,13 +26,15 @@ export default function AboutPage() {
         <section>
           <FadeInSection>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-              {/* Left: Soft placeholder image */}
-              <div className="relative w-full aspect-[4/3] lg:aspect-[5/4] bg-cream-dark/30 border border-blush/60 rounded-3xl overflow-hidden flex items-center justify-center p-8 text-center shadow-xs">
-                <div className="space-y-2 text-dark-muted">
-                  <p className="font-heading italic text-lg sm:text-xl text-dark/70">
-                    Cloudlette Studio
-                  </p>
-                </div>
+              {/* Left: Studio image */}
+              <div className="relative w-full aspect-[4/3] lg:aspect-[5/4] bg-cream-dark/30 border border-blush/60 rounded-3xl overflow-hidden shadow-xs">
+                <Image
+                  src="/images/about-studio.jpg"
+                  alt="Cloudlette Studio footwear"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover"
+                />
               </div>
 
               {/* Right: Text content */}
