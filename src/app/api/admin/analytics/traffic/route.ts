@@ -187,9 +187,17 @@ export async function GET(req: NextRequest) {
   const accountId = process.env.CF_ACCOUNT_ID?.trim();
   const siteTag = process.env.CF_WEB_ANALYTICS_SITE_TAG?.trim();
 
-  if (!token || !accountId || !siteTag) {
+  const missing: string[] = [];
+  if (!token) missing.push("CF_ANALYTICS_TOKEN");
+  if (!accountId) missing.push("CF_ACCOUNT_ID");
+  if (!siteTag) missing.push("CF_WEB_ANALYTICS_SITE_TAG");
+
+  if (missing.length > 0) {
     return NextResponse.json(
-      { connected: false, message: "Traffic data isn't connected yet" },
+      {
+        connected: false,
+        message: `Traffic data isn't connected yet (missing: ${missing.join(", ")})`,
+      },
       { status: 200 }
     );
   }
