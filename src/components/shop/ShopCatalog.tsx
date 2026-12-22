@@ -31,7 +31,7 @@ const CATEGORIES = [
   { id: "jean", label: "Jean" },
   { id: "stockings", label: "Stockings" },
   { id: "new-arrival", label: "New Arrivals" },
-  { id: "fast-selling", label: "Best Sellers" },
+  { id: "fast-selling", label: "Best Selling" },
 ];
 
 export function ShopCatalog({
