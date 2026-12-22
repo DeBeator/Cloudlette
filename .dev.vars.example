@@ -28,6 +28,11 @@ BACKEND_URL=https://api.cloudlette.com.ng
 NEWSLETTER_API_KEY=
 NEWSLETTER_LIST_ID=
 
+# Cloudflare Web Analytics (server-only runtime secrets)
+CF_ANALYTICS_TOKEN=
+CF_ACCOUNT_ID=
+CF_WEB_ANALYTICS_SITE_TAG=
+
 # ── CLIENT-SIDE (build-time — MUST be set in Cloudflare Builds settings) ─────
 
 # Public API base URL. Leave empty so browser requests proxy through the same origin.

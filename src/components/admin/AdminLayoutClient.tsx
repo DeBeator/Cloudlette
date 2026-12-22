@@ -11,6 +11,7 @@ import {
   ShoppingBag,
   BarChart3,
   Truck,
+  Activity,
   LogOut,
   ArrowLeft,
   Menu,
@@ -59,6 +60,12 @@ export default function AdminLayout({
       href: "/admin/shipping-zones",
       icon: Truck,
       active: pathname.startsWith("/admin/shipping-zones"),
+    },
+    {
+      name: "Traffic",
+      href: "/admin/traffic",
+      icon: Activity,
+      active: pathname.startsWith("/admin/traffic"),
     },
   ];
 
