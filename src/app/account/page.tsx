@@ -141,6 +141,12 @@ export default function AccountPage() {
                 )}
               </div>
             )}
+
+            <p className="mt-3 text-xs text-dark-muted leading-relaxed">
+              Earn points automatically on every completed order. Your points
+              balance and its Naira equivalent are updated here after payment is
+              confirmed.
+            </p>
           </div>
 
           {/* Form */}
