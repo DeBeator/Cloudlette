@@ -143,9 +143,8 @@ export default function AccountPage() {
             )}
 
             <p className="mt-3 text-xs text-dark-muted leading-relaxed">
-              Earn points automatically on every completed order. Your points
-              balance and its Naira equivalent are updated here after payment is
-              confirmed.
+              Earn ₦200 cashback automatically for every ₦20,000 spent. Your
+              rewards are credited as points after payment confirmation.
             </p>
           </div>
 
