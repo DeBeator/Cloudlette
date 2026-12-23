@@ -284,7 +284,7 @@ function TrafficPageInner() {
     ((data?.totals?.pageViews ?? 0) > 0 || (data?.totals?.visits ?? 0) > 0);
 
   return (
-    <FadeInSection className="space-y-6">
+    <FadeInSection className="space-y-6 pt-2 sm:pt-0">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-gold-hover block">
