@@ -481,6 +481,12 @@ export default function EditProductPage(props: {
                   className="pl-9 bg-white border-blush/60 focus:border-gold rounded-xl py-3 px-4 text-sm font-mono"
                 />
               </div>
+              {variants.length > 0 && (
+                <p className="text-[11px] text-dark-muted">
+                  This product has variants — update each variant&apos;s price
+                  below to change the storefront price.
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">
