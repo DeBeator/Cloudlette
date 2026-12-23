@@ -106,6 +106,11 @@ function TrafficChart({ series }: { series: TrafficSeriesPoint[] }) {
     .map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.yVisits.toFixed(1)}`)
     .join(" ");
 
+  const viewsAreaPath =
+    coords.length > 0
+      ? `${viewsPath} L${coords[coords.length - 1].x.toFixed(1)},${(padT + innerH).toFixed(1)} L${coords[0].x.toFixed(1)},${(padT + innerH).toFixed(1)} Z`
+      : "";
+
   const active = hoverIdx !== null ? coords[hoverIdx] : null;
 
   return (
@@ -164,11 +169,25 @@ function TrafficChart({ series }: { series: TrafficSeriesPoint[] }) {
             );
           })}
 
+          {viewsAreaPath && (
+            <path d={viewsAreaPath} fill="#1E1815" fillOpacity={0.06} />
+          )}
           {viewsPath && (
             <path d={viewsPath} fill="none" stroke="#1E1815" strokeWidth={2.25} />
           )}
           {visitsPath && (
             <path d={visitsPath} fill="none" stroke="#C59B5F" strokeWidth={2.25} />
+          )}
+          {active && (
+            <line
+              x1={active.x}
+              y1={padT}
+              x2={active.x}
+              y2={padT + innerH}
+              stroke="#C59B5F"
+              strokeWidth={1}
+              strokeDasharray="3 3"
+            />
           )}
 
           {coords.map((c, idx) => (
@@ -214,6 +233,119 @@ function TrafficChart({ series }: { series: TrafficSeriesPoint[] }) {
           )}
         </svg>
       </div>
+    </div>
+  );
+}
+
+function DeviceDonutChart({
+  devices,
+}: {
+  devices: Array<{ device: string; pageViews: number; visits: number }>;
+}) {
+  const total = devices.reduce((acc, d) => acc + d.pageViews, 0);
+  if (total === 0) return null;
+
+  const colors = ["#1E1815", "#C59B5F", "#8C7A6B", "#D6C5B3"];
+  const radius = 38;
+  const circumference = 2 * Math.PI * radius;
+  let offset = 0;
+
+  return (
+    <div className="bg-white rounded-3xl p-5 sm:p-6 border border-blush/60 shadow-xs flex flex-col sm:flex-row items-center gap-6">
+      <svg
+        viewBox="0 0 100 100"
+        className="w-28 h-28 shrink-0 -rotate-90"
+        role="img"
+        aria-label="Device breakdown"
+      >
+        {devices.map((d, idx) => {
+          const frac = d.pageViews / total;
+          const dash = frac * circumference;
+          const el = (
+            <circle
+              key={d.device}
+              cx="50"
+              cy="50"
+              r={radius}
+              fill="transparent"
+              stroke={colors[idx % colors.length]}
+              strokeWidth="14"
+              strokeDasharray={`${dash} ${circumference - dash}`}
+              strokeDashoffset={-offset}
+            />
+          );
+          offset += dash;
+          return el;
+        })}
+      </svg>
+
+      <div className="flex-1 w-full space-y-2.5">
+        <h2 className="font-heading text-lg text-dark">Device Share</h2>
+        <div className="space-y-1.5">
+          {devices.map((d, idx) => {
+            const pct = ((d.pageViews / total) * 100).toFixed(1);
+            return (
+              <div
+                key={d.device}
+                className="flex items-center justify-between text-xs"
+              >
+                <span className="inline-flex items-center gap-2 text-dark font-medium">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full inline-block"
+                    style={{ backgroundColor: colors[idx % colors.length] }}
+                  />
+                  {d.device}
+                </span>
+                <span className="text-dark-muted">
+                  {pct}% ({d.pageViews.toLocaleString()})
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SourcesBarCard({
+  sources,
+}: {
+  sources: Array<{ source: string; pageViews: number; visits: number }>;
+}) {
+  const maxVisits = Math.max(1, ...sources.map((s) => s.visits));
+  const totalVisits = sources.reduce((acc, s) => acc + s.visits, 0);
+
+  return (
+    <div className="bg-white rounded-3xl p-5 sm:p-6 border border-blush/60 shadow-xs space-y-4">
+      <h2 className="font-heading text-lg text-dark">Traffic Sources</h2>
+      {sources.length === 0 ? (
+        <p className="text-xs text-dark-muted">No source data yet.</p>
+      ) : (
+        <div className="space-y-3">
+          {sources.slice(0, 6).map((s) => {
+            const widthPct = Math.max(4, Math.round((s.visits / maxVisits) * 100));
+            const sharePct =
+              totalVisits > 0 ? ((s.visits / totalVisits) * 100).toFixed(1) : "0";
+            return (
+              <div key={s.source} className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-dark">{s.source}</span>
+                  <span className="text-dark-muted">
+                    {s.visits.toLocaleString()} visits ({sharePct}%)
+                  </span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-cream-light overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-dark"
+                    style={{ width: `${widthPct}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -457,6 +589,11 @@ function TrafficPageInner() {
           </div>
 
           <TrafficChart series={data?.series || []} />
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <SourcesBarCard sources={data?.sources || []} />
+            <DeviceDonutChart devices={data?.devices || []} />
+          </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="bg-white rounded-3xl border border-blush/60 shadow-xs overflow-hidden">
