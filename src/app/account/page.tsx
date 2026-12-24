@@ -143,9 +143,65 @@ export default function AccountPage() {
             )}
 
             <p className="mt-3 text-xs text-dark-muted leading-relaxed">
-              Earn ₦200 cashback automatically for every ₦20,000 spent. Your
-              rewards are credited as points after payment confirmation.
+              Earn points every time you shop and enjoy a discount on future
+              purchases.
             </p>
+
+            <div className="mt-5 pt-5 border-t border-blush/50 space-y-4">
+              <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-dark block">
+                HOW IT WORKS
+              </span>
+              <ul className="space-y-3 text-xs text-dark-muted leading-relaxed">
+                <li>
+                  Earn 1 point for every <strong className="text-dark">₦20,000</strong> spent, up to 5 points per order.
+                </li>
+                <li>
+                  Accumulate 5 points to get <strong className="text-dark">₦1,000</strong> off your next purchase.
+                </li>
+                <li>
+                  When redeemed, 5 points will be deducted automatically, and any remaining points will stay in your account.
+                </li>
+              </ul>
+
+              <div className="rounded-2xl bg-cream-light/70 border border-blush/50 p-4 space-y-3">
+                <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-dark block">
+                  POINTS GUIDE
+                </span>
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-blush/50 text-[10px] font-bold uppercase tracking-wider text-dark-muted">
+                      <th className="pb-2">Amount Spent</th>
+                      <th className="pb-2">Points Earned</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-blush/30 text-dark">
+                    <tr>
+                      <td className="py-2 font-medium">₦20,000</td>
+                      <td className="py-2 text-dark-muted">1 point</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 font-medium">₦40,000</td>
+                      <td className="py-2 text-dark-muted">2 points</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 font-medium">₦60,000</td>
+                      <td className="py-2 text-dark-muted">3 points</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 font-medium">₦80,000</td>
+                      <td className="py-2 text-dark-muted">4 points</td>
+                    </tr>
+                    <tr>
+                      <td className="py-2 font-medium">₦100,000 and above</td>
+                      <td className="py-2 text-dark-muted">5 points (maximum per order)</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p className="text-[11px] italic text-dark-muted pt-1">
+                  Please note: Reward points cannot be used to pay for delivery fees.
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* Form */}
