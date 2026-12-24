@@ -214,7 +214,7 @@ export default function LoginPage() {
           {/* Tagline & Decorative Underline */}
           <div className="relative z-10 space-y-4 my-auto py-12">
             <h2 className="font-heading text-3xl lg:text-4xl font-normal text-cream leading-tight">
-              CLOUDLETTE
+              Your everyday style, beautifully considered.
             </h2>
             <div className="w-12 h-0.5 bg-gold rounded-full" />
             <p className="text-xs text-cream/70 font-light leading-relaxed">
