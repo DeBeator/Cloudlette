@@ -29,8 +29,23 @@ export async function PUT(
   if (!bodyResult.ok) return bodyResult.response;
 
   const raw = bodyResult.data as Record<string, unknown>;
-  const status = typeof raw.status === "string" ? raw.status.trim() : "";
-  if (!status || status.length > 50) {
+  const statusStr = typeof raw.status === "string" ? raw.status.trim() : "";
+  const STATUS_ENUM: Record<string, number> = {
+    pending: 0,
+    paid: 1,
+    confirmed: 1,
+    processing: 2,
+    shipped: 3,
+    dispatched: 3,
+    delivered: 4,
+    cancelled: 5,
+  };
+  const statusEnum =
+    typeof raw.status === "number"
+      ? raw.status
+      : STATUS_ENUM[statusStr.toLowerCase()];
+
+  if (statusEnum === undefined || !Number.isInteger(statusEnum) || statusEnum < 0 || statusEnum > 5) {
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
   }
 
@@ -39,7 +54,7 @@ export async function PUT(
       `/api/Order/${encodeURIComponent(id)}/status`,
       {
         method: "PUT",
-        body: JSON.stringify({ orderId: id, status }),
+        body: JSON.stringify({ orderId: id, status: statusEnum }),
       }
     );
 
