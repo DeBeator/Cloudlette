@@ -30,7 +30,7 @@ export default function AdminProductsPage() {
   const loadProducts = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/products");
+      const res = await fetch("/api/admin/products", { cache: "no-store" });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data?.error || "Failed to load products");
