@@ -60,6 +60,32 @@ export async function POST(request: Request) {
     });
 
     if (brevoRes.ok) {
+      const senderEmail =
+        process.env.NEWSLETTER_SENDER_EMAIL?.trim() || "Hercloudlette@gmail.com";
+      const senderName =
+        process.env.NEWSLETTER_SENDER_NAME?.trim() || "Cloudlette";
+
+      await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "api-key": apiKey,
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          sender: { name: senderName, email: senderEmail },
+          to: [{ email: emailRes.value }],
+          subject: "Welcome to Cloudlette 🤍",
+          htmlContent: `<div style="font-family:sans-serif;line-height:1.6;color:#1E1815;">
+<p>Hello,</p>
+<p>We’re so happy to have you here!🤍</p>
+<p>Thank you for subscribing to Cloudlette. You’ll be among the first to hear about our latest arrivals, restocks, special offers and little updates from us.</p>
+<p>We look forward to keeping you in the loop.</p>
+<p>With love,<br/>Cloudlette Store</p>
+</div>`,
+        }),
+      }).catch(() => null);
+
       return NextResponse.json(
         { message: "You're subscribed!" },
         { status: 200 }
