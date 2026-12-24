@@ -48,6 +48,9 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
   const [activeImageIdx, setActiveImageIdx] = useState<number>(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
 
   // Accordion state: "details" | "composition" | "fit" | null
@@ -340,6 +343,7 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
                     type="button"
                     onClick={() => {
                       setZoom(1);
+                      setPan({ x: 0, y: 0 });
                       setLightboxOpen(true);
                     }}
                     aria-label="Open full-screen image view"
@@ -811,7 +815,13 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(1))))}
+                onClick={() => {
+                  setZoom((z) => {
+                    const next = Math.max(1, Number((z - 0.5).toFixed(1)));
+                    if (next === 1) setPan({ x: 0, y: 0 });
+                    return next;
+                  });
+                }}
                 className="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-semibold"
                 aria-label="Zoom out"
               >
@@ -831,7 +841,10 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
             </div>
             <button
               type="button"
-              onClick={() => setLightboxOpen(false)}
+              onClick={() => {
+                setLightboxOpen(false);
+                setPan({ x: 0, y: 0 });
+              }}
               className="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-semibold"
               aria-label="Close image view"
             >
@@ -839,13 +852,39 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
             </button>
           </div>
 
-          <div className="relative w-full max-w-4xl h-[75dvh] overflow-auto flex items-center justify-center">
+          <div
+            className="relative w-full max-w-4xl h-[75dvh] overflow-hidden flex items-center justify-center touch-none"
+            onPointerDown={(e) => {
+              if (zoom <= 1) return;
+              setDragging(true);
+              setDragStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
+            }}
+            onPointerMove={(e) => {
+              if (!dragging || zoom <= 1) return;
+              setPan({ x: e.clientX - dragStart.x, y: e.clientY - dragStart.y });
+            }}
+            onPointerUp={() => setDragging(false)}
+            onPointerLeave={() => setDragging(false)}
+          >
             <img
               src={product.images[activeImageIdx] || product.images[0]}
               alt={product.name}
-              onClick={() => setZoom((z) => (z > 1 ? 1 : 2))}
-              style={{ transform: `scale(${zoom})`, transformOrigin: "center center" }}
-              className="max-h-full max-w-full object-contain transition-transform duration-200 cursor-zoom-in select-none"
+              draggable={false}
+              onDoubleClick={() => {
+                if (zoom > 1) {
+                  setZoom(1);
+                  setPan({ x: 0, y: 0 });
+                } else {
+                  setZoom(2);
+                }
+              }}
+              style={{
+                transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                transformOrigin: "center center",
+              }}
+              className={`max-h-full max-w-full object-contain select-none ${
+                dragging ? "" : "transition-transform duration-200"
+              } ${zoom > 1 ? (dragging ? "cursor-grabbing" : "cursor-grab") : "cursor-zoom-in"}`}
             />
           </div>
         </div>
