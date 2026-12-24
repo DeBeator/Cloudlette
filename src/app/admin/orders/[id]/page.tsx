@@ -9,13 +9,12 @@ import type { Order } from "@/types";
 
 export const dynamic = "force-dynamic";
 
-const ORDER_STATUSES = [
-  "Pending",
-  "Paid",
-  "Processing",
-  "Shipped",
-  "Delivered",
-  "Cancelled",
+const ORDER_STATUS_OPTIONS: Array<{ value: Order["status"]; label: string }> = [
+  { value: "pending", label: "Pending" },
+  { value: "confirmed", label: "Paid / Confirmed" },
+  { value: "shipped", label: "Shipped" },
+  { value: "delivered", label: "Delivered" },
+  { value: "cancelled", label: "Cancelled" },
 ];
 
 export default function AdminOrderDetailPage(props: {
@@ -264,14 +263,14 @@ export default function AdminOrderDetailPage(props: {
               </label>
               <select
                 id="order-status"
-                value={order.status || "Pending"}
+                value={order.status || "pending"}
                 disabled={updatingStatus}
                 onChange={(e) => handleStatusChange(e.target.value)}
                 className="rounded-xl border border-blush/60 bg-white px-3 py-2 text-xs font-medium text-dark focus:outline-none focus:border-gold"
               >
-                {ORDER_STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
+                {ORDER_STATUS_OPTIONS.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
                   </option>
                 ))}
               </select>

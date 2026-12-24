@@ -8,13 +8,12 @@ import type { Order } from "@/types";
 
 export const dynamic = "force-dynamic";
 
-const ORDER_STATUSES = [
-  "Pending",
-  "Paid",
-  "Processing",
-  "Shipped",
-  "Delivered",
-  "Cancelled",
+const ORDER_STATUS_OPTIONS: Array<{ value: Order["status"]; label: string }> = [
+  { value: "pending", label: "Pending" },
+  { value: "confirmed", label: "Paid / Confirmed" },
+  { value: "shipped", label: "Shipped" },
+  { value: "delivered", label: "Delivered" },
+  { value: "cancelled", label: "Cancelled" },
 ];
 
 export default function AdminOrdersPage() {
@@ -30,7 +29,10 @@ export default function AdminOrdersPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/orders", { credentials: "include" });
+      const res = await fetch("/api/admin/orders", {
+        credentials: "include",
+        cache: "no-store",
+      });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(
@@ -214,16 +216,16 @@ export default function AdminOrdersPage() {
                     <td className="py-3.5 px-4">
                       <select
                         aria-label={`Status for order ${order.orderNumber || order.id}`}
-                        value={order.status || "Pending"}
+                        value={order.status || "pending"}
                         disabled={updatingId === order.id}
                         onChange={(e) =>
                           handleStatusChange(order.id, e.target.value)
                         }
                         className="rounded-xl border border-blush/60 bg-white px-3 py-1.5 text-xs font-medium text-dark focus:outline-none focus:border-gold"
                       >
-                        {ORDER_STATUSES.map((s) => (
-                          <option key={s} value={s}>
-                            {s}
+                        {ORDER_STATUS_OPTIONS.map((s) => (
+                          <option key={s.value} value={s.value}>
+                            {s.label}
                           </option>
                         ))}
                       </select>
