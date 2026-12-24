@@ -12,6 +12,7 @@ import {
   BarChart3,
   Truck,
   Activity,
+  Mail,
   LogOut,
   ArrowLeft,
   Menu,
@@ -66,6 +67,12 @@ export default function AdminLayout({
       href: "/admin/traffic",
       icon: Activity,
       active: pathname.startsWith("/admin/traffic"),
+    },
+    {
+      name: "Marketing",
+      href: "/admin/marketing",
+      icon: Mail,
+      active: pathname.startsWith("/admin/marketing"),
     },
   ];
 
