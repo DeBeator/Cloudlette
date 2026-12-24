@@ -19,6 +19,10 @@ interface InventoryItem {
   quantitySold?: number;
   remainingStock?: number;
   stock?: number;
+  stockQty?: number;
+  availableStock?: number;
+  currentStock?: number;
+  quantity?: number;
   totalSales?: number;
   grossProfit?: number;
 }
@@ -241,7 +245,14 @@ export default function AdminOverviewPage() {
                       const profitPerItem =
                         item.profitPerItem ?? Math.max(0, selling - cost);
                       const sold = item.quantitySold ?? 0;
-                      const stock = item.remainingStock ?? item.stock ?? 0;
+                      const stock =
+                        item.remainingStock ??
+                        item.stock ??
+                        item.stockQty ??
+                        item.availableStock ??
+                        item.currentStock ??
+                        item.quantity ??
+                        0;
                       const itemGross =
                         item.grossProfit ?? profitPerItem * sold;
                       return (
