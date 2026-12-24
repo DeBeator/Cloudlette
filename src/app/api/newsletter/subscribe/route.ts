@@ -76,13 +76,32 @@ export async function POST(request: Request) {
           sender: { name: senderName, email: senderEmail },
           to: [{ email: emailRes.value }],
           subject: "Welcome to Cloudlette 🤍",
-          htmlContent: `<div style="font-family:sans-serif;line-height:1.6;color:#1E1815;">
-<p>Hello,</p>
-<p>We’re so happy to have you here!🤍</p>
-<p>Thank you for subscribing to Cloudlette. You’ll be among the first to hear about our latest arrivals, restocks, special offers and little updates from us.</p>
-<p>We look forward to keeping you in the loop.</p>
-<p>With love,<br/>Cloudlette Store</p>
-</div>`,
+          htmlContent: `<!doctype html>
+<html>
+<body style="margin:0;padding:24px;background:#FAF6F0;font-family:Georgia,serif;color:#2A211C;">
+  <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border-radius:24px;padding:32px 24px;text-align:center;border:1px solid #EFE6DD;">
+    <div style="font-size:28px;font-weight:700;color:#2A211C;">Cloudlette</div>
+    <div style="font-size:11px;letter-spacing:0.2em;color:#6E6259;margin-top:6px;">BAGS · SHOES · TOPS · MORE</div>
+    <hr style="border:none;border-top:1px solid #EFE6DD;margin:20px 0;"/>
+    <h1 style="font-size:26px;font-weight:400;margin:16px 0 12px;color:#2A211C;">Welcome to Cloudlette</h1>
+    <div style="font-family:sans-serif;font-size:15px;line-height:1.6;color:#4A3F38;">
+      <p style="margin:0 0 14px;">Hello,</p>
+      <p style="margin:0 0 14px;">We’re so happy to have you here!🤍</p>
+      <p style="margin:0 0 14px;">Thank you for subscribing to Cloudlette. You’ll be among the first to hear about our latest arrivals, restocks, special offers and little updates from us.</p>
+      <p style="margin:0 0 14px;">We look forward to keeping you in the loop.</p>
+    </div>
+    <div style="margin:24px 0;"><a href="https://cloudlette.com.ng/shop" style="display:inline-block;background:#2A211C;color:#FAF6F0;text-decoration:none;padding:14px 28px;border-radius:9999px;font-size:12px;font-weight:700;letter-spacing:0.12em;">EXPLORE THE STORE →</a></div>
+    <hr style="border:none;border-top:1px solid #EFE6DD;margin:24px 0;"/>
+    <div style="font-family:sans-serif;font-size:12px;color:#6E6259;">Nationwide Delivery · Secure Payments · Customer Support</div>
+    <div style="font-size:16px;font-weight:700;margin-top:14px;color:#2A211C;">With love, Cloudlette Store</div>
+    <div style="font-family:sans-serif;font-size:12px;color:#6E6259;margin-top:8px;">
+      <a href="https://www.instagram.com/bycloudlette" style="color:#6E6259;text-decoration:none;">Instagram</a> ·
+      <a href="https://www.tiktok.com/@bycloudlette" style="color:#6E6259;text-decoration:none;">TikTok</a> ·
+      <a href="https://wa.me/message/23DKTWB4MIAEE1" style="color:#6E6259;text-decoration:none;">WhatsApp</a>
+    </div>
+  </div>
+</body>
+</html>`,
         }),
       }).catch(() => null);
 
