@@ -84,10 +84,11 @@ export async function GET(
         product: {
           ...mapped,
           categoryId: rawProduct.categoryId ?? "",
-          costPrice:
-            typeof (rawProduct as { costPrice?: unknown }).costPrice === "number"
-              ? (rawProduct as { costPrice?: number }).costPrice
-              : 0,
+          costPrice: (() => {
+            const raw = (rawProduct as Record<string, unknown>).costPrice ?? (rawProduct as Record<string, unknown>).cost_price;
+            const n = typeof raw === "number" ? raw : Number(raw);
+            return Number.isFinite(n) ? n : 0;
+          })(),
           isActive: rawProduct.isActive ?? true,
           imageEntries,
         },

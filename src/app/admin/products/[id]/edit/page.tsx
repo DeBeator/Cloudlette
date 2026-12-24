@@ -478,7 +478,7 @@ export default function EditProductPage(props: {
                   min="0"
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
-                  className="pl-9 bg-white border-blush/60 focus:border-gold rounded-xl py-3 px-4 text-sm font-mono"
+                  className="pl-10 pr-4 bg-white border-blush/60 focus:border-gold rounded-xl py-3 text-sm font-mono"
                 />
               </div>
               {variants.length > 0 && (
@@ -502,7 +502,7 @@ export default function EditProductPage(props: {
                   min="0"
                   value={costPrice}
                   onChange={(e) => setCostPrice(e.target.value)}
-                  className="pl-9 bg-white border-blush/60 focus:border-gold rounded-xl py-3 px-4 text-sm font-mono"
+                  className="pl-10 pr-4 bg-white border-blush/60 focus:border-gold rounded-xl py-3 text-sm font-mono"
                 />
               </div>
               {price && (
