@@ -88,10 +88,6 @@ export function NewsletterSection() {
       </div>
 
       <div className="w-full max-w-2xl mx-auto relative z-10 space-y-5">
-        <div className="inline-flex items-center justify-center space-x-2 text-brand-black">
-          <BowIllustration className="w-7 h-7 text-brand-black" />
-        </div>
-
         <div className="space-y-2.5">
           <h2 className="font-handwriting font-bold text-3xl sm:text-4xl lg:text-5xl leading-normal text-brand-black">
             A little note from Cloudlette{" "}
