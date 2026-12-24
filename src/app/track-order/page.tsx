@@ -5,116 +5,190 @@ import Link from "next/link";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, ArrowLeft, PackageCheck, Info } from "lucide-react";
+import { useAuthStore } from "@/store/useAuthStore";
+import type { Order } from "@/types";
 
 export const dynamic = "force-dynamic";
 
-export default function TrackOrderPage() {
-  const [orderNumber, setOrderNumber] = useState("");
-  const [contact, setContact] = useState("");
-  const [submitted, setSubmitted] = useState(false);
-  const [error, setError] = useState("");
+const STEPS: Array<{ key: Order["status"]; label: string }> = [
+  { key: "pending", label: "Pending" },
+  { key: "confirmed", label: "Paid / Confirmed" },
+  { key: "shipped", label: "Shipped" },
+  { key: "delivered", label: "Delivered" },
+];
 
-  const handleSubmit = (e: React.FormEvent) => {
+export default function TrackOrderPage() {
+  const { user } = useAuthStore();
+  const [orderQuery, setOrderQuery] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [order, setOrder] = useState<Order | null>(null);
+
+  const handleTrack = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!orderNumber.trim() || !contact.trim()) {
-      setError("Please provide both your order number and email or phone number.");
+    const cleaned = orderQuery.trim().replace(/^#/, "").toLowerCase();
+    if (!cleaned) {
+      setError("Enter your order number (e.g. CLD-1007).");
       return;
     }
-    setError("");
-    setSubmitted(true);
+
+    setLoading(true);
+    setError(null);
+    setOrder(null);
+
+    try {
+      const res = await fetch("/api/orders", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      const data = await res.json().catch(() => []);
+      if (!res.ok) {
+        throw new Error(
+          typeof data?.error === "string" ? data.error : "Unable to look up order."
+        );
+      }
+
+      const list = Array.isArray(data) ? (data as Order[]) : [];
+      const found = list.find(
+        (o) =>
+          (o.orderNumber || "").replace(/^#/, "").toLowerCase() === cleaned ||
+          o.id.toLowerCase() === cleaned
+      );
+
+      if (!found) {
+        setError("No order found with that number on your account.");
+        return;
+      }
+
+      setOrder(found);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to look up order.");
+    } finally {
+      setLoading(false);
+    }
   };
 
+  const activeStepIdx = order
+    ? Math.max(
+        0,
+        STEPS.findIndex((s) => s.key === order.status)
+      )
+    : 0;
+
   return (
-    <div className="w-full px-4 sm:px-8 lg:px-16 py-10 sm:py-16">
-      <FadeInSection className="max-w-xl mx-auto space-y-8">
-        {/* Top Back Link */}
-        <Link
-          href="/"
-          className="inline-flex items-center text-xs font-semibold uppercase tracking-wider text-dark-muted hover:text-gold transition-colors"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 mr-1" />
-          Back Home
-        </Link>
+    <FadeInSection className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-8">
+      <div className="space-y-2 text-center">
+        <span className="text-[11px] font-bold uppercase tracking-[0.25em] text-gold-hover block">
+          ORDER STATUS
+        </span>
+        <h1 className="font-heading text-3xl sm:text-4xl font-normal text-dark">
+          Track Your Order
+        </h1>
+        <p className="text-sm text-dark-muted max-w-md mx-auto">
+          Enter your order number to check the current status of your delivery.
+        </p>
+      </div>
 
-        {/* Header */}
-        <div className="text-center space-y-3">
-          <div className="w-14 h-14 rounded-full bg-cream mx-auto flex items-center justify-center text-gold border border-gold/20 shadow-xs">
-            <PackageCheck className="w-7 h-7" />
-          </div>
-          <span className="text-xs font-bold uppercase tracking-[0.25em] text-gold block">
-            Shipment Status
-          </span>
-          <h1 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-bold text-dark">
-            Track Your Order
-          </h1>
-          <p className="text-xs sm:text-sm text-dark-muted font-light leading-relaxed max-w-md mx-auto">
-            Enter your Cloudlette order number and the email or phone number associated with your purchase.
+      {!user ? (
+        <div className="bg-white rounded-3xl p-8 border border-blush/60 shadow-xs text-center space-y-4">
+          <p className="text-sm text-dark-muted">
+            Please sign in to track your orders.
           </p>
+          <Button asChild className="rounded-full px-8">
+            <Link href="/login?next=/track-order">Sign In to Track Order</Link>
+          </Button>
         </div>
-
-        {/* Form Card */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-blush/60 shadow-xs space-y-6">
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-dark block">
-                Order Number <span className="text-rose-500">*</span>
-              </label>
-              <Input
-                placeholder="e.g. CLD-2026-8941"
-                value={orderNumber}
-                onChange={(e) => {
-                  setOrderNumber(e.target.value);
-                  if (error) setError("");
-                }}
-                className="rounded-xl py-2.5 text-xs uppercase"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-dark block">
-                Email Address or Phone <span className="text-rose-500">*</span>
-              </label>
-              <Input
-                placeholder="e.g. blossom@cloudlette.com or 08012345678"
-                value={contact}
-                onChange={(e) => {
-                  setContact(e.target.value);
-                  if (error) setError("");
-                }}
-                className="rounded-xl py-2.5 text-xs"
-              />
-            </div>
-
-            {error && <p className="text-xs text-rose-500 font-medium">{error}</p>}
-
+      ) : (
+        <div className="space-y-6">
+          <form
+            onSubmit={handleTrack}
+            className="bg-white rounded-3xl p-6 sm:p-8 border border-blush/60 shadow-xs flex flex-col sm:flex-row gap-3"
+          >
+            <Input
+              type="text"
+              value={orderQuery}
+              onChange={(e) => setOrderQuery(e.target.value)}
+              placeholder="Order number (e.g. CLD-1007)"
+              aria-label="Order number"
+              className="flex-1 bg-white border-blush/60 focus:border-gold rounded-xl py-3 px-4 text-base sm:text-sm"
+            />
             <Button
               type="submit"
-              className="w-full rounded-full py-3.5 bg-dark text-cream hover:bg-gold-hover hover:text-cream font-bold text-xs uppercase tracking-wider transition-colors shadow-sm inline-flex items-center justify-center space-x-2"
+              disabled={loading}
+              className="rounded-xl px-6 py-3 shrink-0"
             >
-              <Search className="w-4 h-4" />
-              <span>Track Shipment</span>
+              {loading ? "Checking..." : "Track Order"}
             </Button>
           </form>
 
-          {/* Submission Notice Box */}
-          {submitted && (
-            <div className="p-5 rounded-2xl bg-cream/60 border border-gold/40 text-dark space-y-3 animate-fadeIn">
-              <div className="flex items-center space-x-2 text-gold-hover font-bold text-xs uppercase tracking-wider">
-                <Info className="w-4 h-4 text-gold flex-shrink-0" />
-                <span>Order Tracking Notice</span>
-              </div>
-              <p className="text-xs text-dark/80 leading-relaxed font-normal">
-                Not available yet. Logged-in customers can check order status directly in{" "}
-                <Link href="/orders" className="font-semibold underline text-dark hover:text-gold">
-                  My Orders
+          {error && (
+            <div className="bg-white rounded-2xl p-4 border border-blush/60 text-sm text-dark-muted">
+              {error}
+            </div>
+          )}
+
+          {order && (
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-blush/60 shadow-xs space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold-hover block">
+                    ORDER #{order.orderNumber || order.id.slice(0, 8)}
+                  </span>
+                  <p className="text-xs text-dark-muted mt-1">
+                    Placed on{" "}
+                    {order.date
+                      ? new Date(order.date).toLocaleDateString("en-NG", {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        })
+                      : "—"}
+                  </p>
+                </div>
+                <Link
+                  href={`/orders/${encodeURIComponent(order.id)}`}
+                  className="text-xs font-semibold uppercase tracking-wider text-gold-hover underline"
+                >
+                  View Full Details
                 </Link>
-                .
-              </p>
+              </div>
+
+              {order.status === "cancelled" ? (
+                <div className="rounded-2xl bg-cream-light p-4 text-sm text-dark">
+                  This order was cancelled.
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {STEPS.map((step, idx) => {
+                    const reached = idx <= activeStepIdx;
+                    return (
+                      <div
+                        key={step.key}
+                        className={`rounded-2xl border p-3 text-center ${
+                          reached
+                            ? "border-dark bg-cream-light text-dark"
+                            : "border-blush/50 bg-white text-dark-muted"
+                        }`}
+                      >
+                        <div className="text-xs font-bold">{step.label}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="border-t border-blush/40 pt-4 flex items-center justify-between text-sm">
+                <span className="text-dark-muted">
+                  {order.items?.length ?? 0} item(s)
+                </span>
+                <span className="font-bold text-dark">
+                  Total: ₦{(order.total ?? 0).toLocaleString()}
+                </span>
+              </div>
             </div>
           )}
         </div>
-      </FadeInSection>
-    </div>
+      )}
+    </FadeInSection>
   );
 }
