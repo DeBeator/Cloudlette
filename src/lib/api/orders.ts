@@ -112,10 +112,17 @@ export function mapBackendOrder(payload: unknown): Order | null {
     (typeof unwrapped.shippingAddress === "string" && unwrapped.shippingAddress) ||
     (typeof unwrapped.deliveryAddress === "string" && unwrapped.deliveryAddress) ||
     (addrObj
-      ? [addrObj.street, addrObj.city, addrObj.state, addrObj.country]
+      ? [addrObj.street ?? addrObj.addressLine1, addrObj.city, addrObj.state, addrObj.country]
           .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
           .join(", ")
-      : undefined);
+      : [
+          unwrapped.shippingStreet,
+          unwrapped.shippingCity,
+          unwrapped.shippingState,
+          unwrapped.shippingCountry,
+        ]
+          .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+          .join(", ") || undefined);
 
   return {
     id,
