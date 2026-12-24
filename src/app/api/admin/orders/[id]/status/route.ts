@@ -39,7 +39,7 @@ export async function PUT(
       `/api/Order/${encodeURIComponent(id)}/status`,
       {
         method: "PUT",
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ orderId: id, status }),
       }
     );
 
