@@ -124,7 +124,7 @@ export default function OrderDetailPage(
         items: liveOrder.items.map((item, idx) => ({
           id: `${item.sku || item.name}-${idx}`,
           name: item.name,
-          image: "",
+          image: item.image || "",
           color: item.color,
           size: item.size,
           quantity: item.qty,
