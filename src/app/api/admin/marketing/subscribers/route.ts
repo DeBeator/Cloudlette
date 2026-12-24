@@ -18,7 +18,7 @@ export async function GET() {
   if (!auth.ok) return auth.response;
 
   const apiKey = process.env.NEWSLETTER_API_KEY?.trim();
-  const listId = process.env.NEWSLETTER_LIST_ID?.trim();
+  const listId = process.env.NEWSLETTER_LIST_ID?.trim().replace(/^#/, "");
 
   if (!apiKey || !listId) {
     return NextResponse.json(
