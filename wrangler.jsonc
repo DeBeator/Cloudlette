@@ -15,7 +15,8 @@
   "vars": {
     "BACKEND_URL": "https://api.cloudlette.com.ng",
     "CF_ACCOUNT_ID": "a58f8e8b6d273a8c50b3b715756fc305",
-    "CF_WEB_ANALYTICS_SITE_TAG": "c824ccbcb87e43fbafea27ab904b53f9"
+    "CF_WEB_ANALYTICS_SITE_TAG": "c824ccbcb87e43fbafea27ab904b53f9",
+    "NEWSLETTER_LIST_ID": "2"
   },
   // Worker observability (Logpush / Tail Workers in the dashboard)
   "observability": {
