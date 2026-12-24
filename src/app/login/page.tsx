@@ -194,7 +194,7 @@ export default function LoginPage() {
           {/* TODO: client photography */}
           <div className="absolute inset-0 opacity-20 bg-center bg-cover mix-blend-overlay">
             <Image
-              src="https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=800&q=80"
+              src="/images/auth-panel.jpg"
               alt="Cloudlette Editorial"
               fill
               className="object-cover"
@@ -214,11 +214,11 @@ export default function LoginPage() {
           {/* Tagline & Decorative Underline */}
           <div className="relative z-10 space-y-4 my-auto py-12">
             <h2 className="font-heading text-3xl lg:text-4xl font-normal text-cream leading-tight">
-              Good clothes, delivered.
+              CLOUDLETTE
             </h2>
             <div className="w-12 h-0.5 bg-gold rounded-full" />
             <p className="text-xs text-cream/70 font-light leading-relaxed">
-              Sign in to manage your orders and account details.
+              Sign in to explore your account, keep track of your orders and enjoy a more seamless shopping experience.
             </p>
           </div>
 
