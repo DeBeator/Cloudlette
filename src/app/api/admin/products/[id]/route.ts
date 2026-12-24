@@ -86,7 +86,8 @@ export async function GET(
           categoryId: rawProduct.categoryId ?? "",
           costPrice: (() => {
             const rec = rawProduct as unknown as Record<string, unknown>;
-            const raw = rec.costPrice ?? rec.cost_price;
+            const vRec = variants[0] as unknown as Record<string, unknown> | undefined;
+            const raw = rec.costPrice ?? rec.cost_price ?? vRec?.costPrice ?? vRec?.cost_price;
             const n = typeof raw === "number" ? raw : Number(raw);
             return Number.isFinite(n) ? n : 0;
           })(),

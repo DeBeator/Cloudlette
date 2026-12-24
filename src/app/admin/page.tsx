@@ -35,30 +35,53 @@ interface InventorySummary {
   products?: InventoryItem[];
 }
 
+interface SystemOverview {
+  totalSales: number;
+  grossProfit: number;
+  totalStock: number;
+  totalOrders: number;
+  paidOrders: number;
+  pendingOrders: number;
+}
+
 export default function AdminOverviewPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [overview, setOverview] = useState<SystemOverview | null>(null);
   const [summary, setSummary] = useState<InventorySummary | null>(null);
 
   const loadSummary = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/inventory-summary", {
-        credentials: "include",
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      const [overviewRes, invRes] = await Promise.all([
+        fetch("/api/admin/system-overview", {
+          credentials: "include",
+          cache: "no-store",
+        }),
+        fetch("/api/admin/inventory-summary", {
+          credentials: "include",
+          cache: "no-store",
+        }),
+      ]);
+      const overviewData = await overviewRes.json().catch(() => ({}));
+      const invData = await invRes.json().catch(() => ({}));
+      if (!overviewRes.ok && !invRes.ok) {
         throw new Error(
-          typeof data?.error === "string"
-            ? data.error
-            : "Unable to load inventory summary."
+          typeof overviewData?.error === "string"
+            ? overviewData.error
+            : "Unable to load system overview."
         );
       }
-      setSummary((data?.summary as InventorySummary) || null);
+      if (overviewRes.ok) {
+        setOverview(overviewData as SystemOverview);
+      }
+      if (invRes.ok) {
+        setSummary((invData?.summary as InventorySummary) || null);
+      }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to load inventory summary."
+        err instanceof Error ? err.message : "Unable to load system overview."
       );
     } finally {
       setLoading(false);
@@ -73,12 +96,13 @@ export default function AdminOverviewPage() {
     ? (summary as unknown as InventoryItem[])
     : summary?.items || summary?.variants || summary?.products || [];
 
-  // ASSUMED: summary totals may be top-level or derived from items
   const totalSales =
+    overview?.totalSales ??
     summary?.totalSales ??
     summary?.totalRevenue ??
     items.reduce((acc, i) => acc + (i.totalSales ?? 0), 0);
   const grossProfit =
+    overview?.grossProfit ??
     summary?.grossProfit ??
     summary?.totalGrossProfit ??
     items.reduce((acc, i) => acc + (i.grossProfit ?? 0), 0);
@@ -86,6 +110,7 @@ export default function AdminOverviewPage() {
     summary?.totalQuantitySold ??
     items.reduce((acc, i) => acc + (i.quantitySold ?? 0), 0);
   const totalRemaining =
+    overview?.totalStock ??
     summary?.totalRemainingStock ??
     items.reduce((acc, i) => acc + (i.remainingStock ?? i.stock ?? 0), 0);
 
@@ -159,6 +184,35 @@ export default function AdminOverviewPage() {
               </div>
             </div>
           </div>
+
+          {overview && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-white rounded-3xl p-6 border border-blush/60 shadow-xs space-y-1">
+                <span className="text-xs font-semibold uppercase tracking-wider text-dark-muted">
+                  Total Orders
+                </span>
+                <div className="font-heading text-3xl text-dark">
+                  {overview.totalOrders.toLocaleString()}
+                </div>
+              </div>
+              <div className="bg-white rounded-3xl p-6 border border-blush/60 shadow-xs space-y-1">
+                <span className="text-xs font-semibold uppercase tracking-wider text-dark-muted">
+                  Paid Orders
+                </span>
+                <div className="font-heading text-3xl text-dark">
+                  {overview.paidOrders.toLocaleString()}
+                </div>
+              </div>
+              <div className="bg-white rounded-3xl p-6 border border-blush/60 shadow-xs space-y-1">
+                <span className="text-xs font-semibold uppercase tracking-wider text-dark-muted">
+                  Pending Orders
+                </span>
+                <div className="font-heading text-3xl text-dark">
+                  {overview.pendingOrders.toLocaleString()}
+                </div>
+              </div>
+            </div>
+          )}
 
           {items.length > 0 && (
             <div className="bg-white rounded-3xl border border-blush/60 shadow-xs overflow-hidden">
