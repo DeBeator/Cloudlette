@@ -143,7 +143,7 @@ export default function AccountPage() {
             )}
 
             <p className="mt-3 text-xs text-dark-muted leading-relaxed">
-              Earn points every time you shop and enjoy a discount on future
+              Earn points every time you shop and enjoy a reward on future
               purchases.
             </p>
 
