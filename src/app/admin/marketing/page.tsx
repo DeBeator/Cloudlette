@@ -99,20 +99,35 @@ export default function AdminMarketingPage() {
     });
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 1024 * 1024) {
-      showToast("Image Too Large", "Please choose an image under 1 MB.");
+    if (file.size > 5 * 1024 * 1024) {
+      showToast("Image Too Large", "Please choose an image under 5 MB.");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setImageUrl(reader.result);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/admin/marketing/upload", {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || typeof data?.url !== "string") {
+        throw new Error(
+          typeof data?.error === "string" ? data.error : "Image upload failed."
+        );
       }
-    };
-    reader.readAsDataURL(file);
+      setImageUrl(data.url);
+      showToast("Image Uploaded", "Cloudinary image added to template.");
+    } catch (err) {
+      showToast(
+        "Upload Failed",
+        err instanceof Error ? err.message : "Image upload failed."
+      );
+    }
   };
 
   const htmlContent = useMemo(() => {
