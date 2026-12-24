@@ -34,11 +34,10 @@ export async function PUT(
     pending: 0,
     paid: 1,
     confirmed: 1,
-    processing: 2,
-    shipped: 3,
-    dispatched: 3,
-    delivered: 4,
-    cancelled: 5,
+    shipped: 2,
+    dispatched: 2,
+    delivered: 3,
+    cancelled: 4,
   };
   const statusEnum =
     typeof raw.status === "number"
