@@ -4,7 +4,7 @@ import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { FadeInSection } from "@/components/animations/FadeInSection";
 import { useToast } from "@/components/ui/toast";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Printer, X } from "lucide-react";
 import type { Order } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +28,98 @@ export default function AdminOrderDetailPage(props: {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [printModalOpen, setPrintModalOpen] = useState(false);
+  const [paperSize, setPaperSize] = useState<"a4" | "80mm" | "58mm">("a4");
+
+  const handlePrintReceipt = (size: "a4" | "80mm" | "58mm") => {
+    if (!order) return;
+    const widthCss =
+      size === "a4" ? "210mm" : size === "80mm" ? "80mm" : "58mm";
+    const fontSize = size === "58mm" ? "11px" : size === "80mm" ? "12px" : "13px";
+    const padding = size === "a4" ? "24px" : "10px";
+
+    const itemsRows = (order.items || [])
+      .map(
+        (item) => `
+        <tr>
+          <td style="padding:6px 0;border-bottom:1px dashed #ccc;">
+            <strong>${item.name}</strong>
+            ${[item.color, item.size].filter(Boolean).length ? `<br/><span style="font-size:0.85em;color:#555;">${[item.color, item.size].filter(Boolean).join(" · ")}</span>` : ""}
+          </td>
+          <td style="padding:6px 4px;border-bottom:1px dashed #ccc;text-align:center;">${item.qty}</td>
+          <td style="padding:6px 0;border-bottom:1px dashed #ccc;text-align:right;">₦${(item.totalPrice ?? 0).toLocaleString()}</td>
+        </tr>`
+      )
+      .join("");
+
+    const html = `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Receipt #${order.orderNumber || order.id.slice(0, 8)}</title>
+  <style>
+    @page { size: ${size === "a4" ? "A4" : `${widthCss} auto`}; margin: ${size === "a4" ? "12mm" : "4mm"}; }
+    body { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: #1E1815; margin: 0; padding: ${padding}; max-width: ${widthCss}; font-size: ${fontSize}; line-height: 1.45; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .brand { font-size: 1.25em; font-weight: 700; }
+    .muted { color: #666; font-size: 0.9em; }
+    .divider { border-top: 1px dashed #999; margin: 10px 0; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; border-bottom: 2px solid #1E1815; padding: 6px 0; font-size: 0.9em; }
+    .totals { margin-top: 10px; }
+    .totals-row { display: flex; justify-content: space-between; padding: 3px 0; }
+    .total-final { border-top: 2px solid #1E1815; margin-top: 6px; padding-top: 6px; font-weight: 700; font-size: 1.15em; }
+    .footer { text-align: center; margin-top: 16px; color: #666; font-size: 0.85em; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="brand">Cloudlette</div>
+      <div class="muted">Order #${order.orderNumber || order.id.slice(0, 8)} · ${order.status || "Pending"}</div>
+    </div>
+    <div class="muted" style="text-align:right;">
+      ${order.date ? new Date(order.date).toLocaleString("en-NG", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ""}
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div style="margin-bottom:10px;">
+    <div class="muted" style="font-weight:700;letter-spacing:0.05em;">DELIVER TO</div>
+    <div><strong>${order.customer?.name || "—"}</strong></div>
+    ${order.customer?.phone ? `<div>${order.customer.phone}</div>` : ""}
+    ${order.customer?.email ? `<div class="muted">${order.customer.email}</div>` : ""}
+    <div>${order.address || "—"}</div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th style="text-align:center;">Qty</th>
+        <th style="text-align:right;">Amount</th>
+      </tr>
+    </thead>
+    <tbody>${itemsRows}</tbody>
+  </table>
+  <div class="totals">
+    <div class="totals-row"><span>Subtotal</span><span>₦${(order.subtotal ?? 0).toLocaleString()}</span></div>
+    <div class="totals-row"><span>Delivery fee</span><span>₦${(order.shippingFee ?? 0).toLocaleString()}</span></div>
+    <div class="totals-row total-final"><span>Total</span><span>₦${(order.total ?? 0).toLocaleString()}</span></div>
+  </div>
+  <div class="footer">Thank you for your order — Cloudlette</div>
+  <script>window.onload = function() { window.print(); };</script>
+</body>
+</html>`;
+
+    const win = window.open("", "_blank", "width=800,height=900");
+    if (!win) {
+      showToast("Popup Blocked", "Please allow popups to print the receipt.");
+      return;
+    }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    setPrintModalOpen(false);
+  };
 
   const loadOrder = useCallback(async () => {
     setLoading(true);
@@ -139,7 +231,15 @@ export default function AdminOrderDetailPage(props: {
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setPrintModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-blush/60 bg-white px-3.5 py-2 text-xs font-semibold text-dark hover:border-gold transition-colors"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                Print Order
+              </button>
               <label
                 htmlFor="order-status"
                 className="text-xs font-semibold uppercase tracking-wider text-dark-muted"
@@ -251,6 +351,67 @@ export default function AdminOrderDetailPage(props: {
                 <span>Total</span>
                 <span>₦{(order.total ?? 0).toLocaleString()}</span>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {printModalOpen && order && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 border border-blush/60 shadow-xl space-y-5">
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading text-xl text-dark">
+                Print order #{order.orderNumber || order.id.slice(0, 8)}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPrintModalOpen(false)}
+                aria-label="Close print dialog"
+                className="p-1 text-dark-muted hover:text-dark"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { id: "a4" as const, title: "A4 / Letter", sub: "Office printer" },
+                { id: "80mm" as const, title: "80mm receipt", sub: "POS printer" },
+                { id: "58mm" as const, title: "58mm receipt", sub: "Small printer" },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setPaperSize(opt.id)}
+                  className={`rounded-2xl border p-3 text-center transition-colors ${
+                    paperSize === opt.id
+                      ? "border-dark bg-cream-light text-dark"
+                      : "border-blush/60 bg-white text-dark-muted hover:border-gold"
+                  }`}
+                >
+                  <div className="text-xs font-bold text-dark">{opt.title}</div>
+                  <div className="text-[11px] text-dark-muted mt-0.5">
+                    {opt.sub}
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPrintModalOpen(false)}
+                className="px-4 py-2 rounded-xl border border-blush/60 text-xs font-semibold text-dark"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => handlePrintReceipt(paperSize)}
+                className="px-4 py-2 rounded-xl bg-dark text-cream text-xs font-semibold"
+              >
+                Print Receipt
+              </button>
             </div>
           </div>
         </div>
