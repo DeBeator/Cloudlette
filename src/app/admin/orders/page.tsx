@@ -23,6 +23,8 @@ export default function AdminOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState("");
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -74,6 +76,19 @@ export default function AdminOrdersPage() {
     }
   };
 
+  const filteredOrders = orders.filter((o) => {
+    if (statusFilter !== "all" && (o.status || "pending").toLowerCase() !== statusFilter) {
+      return false;
+    }
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (o.orderNumber || o.id).toLowerCase().includes(q) ||
+      (o.customer?.name || "").toLowerCase().includes(q) ||
+      (o.customer?.email || "").toLowerCase().includes(q)
+    );
+  });
+
   return (
     <FadeInSection className="space-y-6">
       <div>
@@ -84,6 +99,43 @@ export default function AdminOrdersPage() {
           Orders Management
         </h1>
       </div>
+
+      {!loading && !error && orders.length > 0 && (
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { id: "all", label: "All Orders" },
+              { id: "pending", label: "Pending" },
+              { id: "confirmed", label: "Confirmed" },
+              { id: "shipped", label: "Shipped" },
+              { id: "delivered", label: "Delivered" },
+              { id: "cancelled", label: "Cancelled" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setStatusFilter(tab.id)}
+                className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                  statusFilter === tab.id
+                    ? "bg-dark text-cream border-dark"
+                    : "bg-white text-dark border-blush/60 hover:border-gold"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by order ID, customer, or email..."
+            aria-label="Search orders"
+            className="w-full sm:w-72 rounded-xl border border-blush/60 bg-white px-3.5 py-2 text-base sm:text-xs text-dark focus:outline-none focus:border-gold"
+          />
+        </div>
+      )}
 
       {loading ? (
         <div className="bg-white rounded-3xl p-8 border border-blush/60 shadow-xs space-y-3">
@@ -126,7 +178,7 @@ export default function AdminOrdersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-blush/40 text-sm">
-                {orders.map((order) => (
+                {filteredOrders.map((order) => (
                   <tr key={order.id} className="hover:bg-cream-light/30">
                     <td className="py-3.5 px-4 font-medium text-dark">
                       <Link
