@@ -38,7 +38,7 @@ export async function GET(
   try {
     const { id } = await context.params;
     const [prodRes, categories, variants, rawImages] = await Promise.all([
-      backendFetch(`/api/Product/${encodeURIComponent(id)}`, { method: "GET" }),
+      backendFetch(`/api/Product/admin/${encodeURIComponent(id)}`, { method: "GET" }),
       fetchList<BackendCategory>("/api/Category"),
       fetchList<BackendProductVariant>(
         `/api/ProductVariant/product/${encodeURIComponent(id)}`
