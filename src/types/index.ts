@@ -81,6 +81,7 @@ export interface OrderItem {
   unitPrice: number;
   qty: number;
   totalPrice: number;
+  image?: string;
 }
 
 export interface Order {

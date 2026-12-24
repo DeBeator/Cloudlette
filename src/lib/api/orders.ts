@@ -39,6 +39,13 @@ function mapOrderItem(entry: unknown): OrderItem | null {
         ? entry.lineTotal
         : unitPrice * qty;
 
+  const image =
+    (typeof entry.imageUrl === "string" && entry.imageUrl) ||
+    (typeof entry.productImageUrl === "string" && entry.productImageUrl) ||
+    (typeof entry.image === "string" && entry.image) ||
+    (typeof entry.thumbnailUrl === "string" && entry.thumbnailUrl) ||
+    undefined;
+
   return {
     name:
       (typeof entry.productName === "string" && entry.productName) ||
@@ -50,6 +57,7 @@ function mapOrderItem(entry: unknown): OrderItem | null {
     unitPrice,
     qty,
     totalPrice,
+    image,
   };
 }
 
@@ -93,18 +101,21 @@ export function mapBackendOrder(payload: unknown): Order | null {
 
   const addrObj = isRecord(unwrapped.shippingAddress)
     ? unwrapped.shippingAddress
-    : isRecord(unwrapped.address)
-      ? unwrapped.address
-      : null;
+    : isRecord(unwrapped.deliveryAddress)
+      ? unwrapped.deliveryAddress
+      : isRecord(unwrapped.address)
+        ? unwrapped.address
+        : null;
 
   const formattedAddress =
-    typeof unwrapped.address === "string"
-      ? unwrapped.address
-      : addrObj
-        ? [addrObj.street, addrObj.city, addrObj.state, addrObj.country]
-            .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
-            .join(", ")
-        : undefined;
+    (typeof unwrapped.address === "string" && unwrapped.address) ||
+    (typeof unwrapped.shippingAddress === "string" && unwrapped.shippingAddress) ||
+    (typeof unwrapped.deliveryAddress === "string" && unwrapped.deliveryAddress) ||
+    (addrObj
+      ? [addrObj.street, addrObj.city, addrObj.state, addrObj.country]
+          .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+          .join(", ")
+      : undefined);
 
   return {
     id,
@@ -124,13 +135,18 @@ export function mapBackendOrder(payload: unknown): Order | null {
       name:
         (addrObj && typeof addrObj.fullName === "string" && addrObj.fullName) ||
         (typeof unwrapped.customerName === "string" && unwrapped.customerName) ||
+        (typeof unwrapped.fullName === "string" && unwrapped.fullName) ||
         "",
       email:
         (typeof unwrapped.customerEmail === "string" && unwrapped.customerEmail) ||
+        (typeof unwrapped.email === "string" && unwrapped.email) ||
         "",
       phone:
         (addrObj && typeof addrObj.phoneNumber === "string" && addrObj.phoneNumber) ||
+        (addrObj && typeof addrObj.phone === "string" && addrObj.phone) ||
         (typeof unwrapped.customerPhone === "string" && unwrapped.customerPhone) ||
+        (typeof unwrapped.phoneNumber === "string" && unwrapped.phoneNumber) ||
+        (typeof unwrapped.phone === "string" && unwrapped.phone) ||
         "",
     },
     items,

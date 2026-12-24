@@ -313,7 +313,16 @@ export default function AdminOrderDetailPage(props: {
                     {order.items.map((item, idx) => (
                       <tr key={`${item.sku || item.name}-${idx}`}>
                         <td className="py-3 px-4 font-medium text-dark">
-                          {item.name}
+                          <div className="flex items-center gap-3">
+                            {item.image && (
+                              <img
+                                src={item.image}
+                                alt={item.name}
+                                className="w-10 h-10 rounded-lg object-cover border border-blush/60 shrink-0"
+                              />
+                            )}
+                            <span>{item.name}</span>
+                          </div>
                         </td>
                         <td className="py-3 px-4 text-xs text-dark-muted">
                           {[item.color, item.size].filter(Boolean).join(" · ") ||
