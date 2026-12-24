@@ -13,7 +13,6 @@ const ORDER_STATUS_OPTIONS: Array<{ value: Order["status"]; label: string }> = [
   { value: "confirmed", label: "Paid / Confirmed" },
   { value: "shipped", label: "Shipped" },
   { value: "delivered", label: "Delivered" },
-  { value: "cancelled", label: "Cancelled" },
 ];
 
 export default function AdminOrdersPage() {
