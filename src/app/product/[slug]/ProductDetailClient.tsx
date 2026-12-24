@@ -46,6 +46,8 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [quantity, setQuantity] = useState<number>(1);
   const [activeImageIdx, setActiveImageIdx] = useState<number>(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [zoom, setZoom] = useState(1);
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
 
   // Accordion state: "details" | "composition" | "fit" | null
@@ -334,16 +336,26 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
                 )}
 
                 <div className="relative flex-1 aspect-square w-full rounded-2xl overflow-hidden bg-cream-light border border-blush/50 shadow-xs">
-                  <Image
-                    src={product.images[activeImageIdx] || product.images[0]}
-                    alt={product.name}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 45vw"
-                    priority
-                    className="object-cover object-center w-full h-full"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setZoom(1);
+                      setLightboxOpen(true);
+                    }}
+                    aria-label="Open full-screen image view"
+                    className="relative w-full h-full block cursor-zoom-in"
+                  >
+                    <Image
+                      src={product.images[activeImageIdx] || product.images[0]}
+                      alt={product.name}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 45vw"
+                      priority
+                      className="object-contain object-center w-full h-full"
+                    />
+                  </button>
                   {hasDiscount && (
-                    <div className="absolute top-3.5 left-3.5 z-10">
+                    <div className="absolute top-3.5 left-3.5 z-10 pointer-events-none">
                       <span className="bg-rose-600 text-white text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-md">
                         Save {discountPercent}%
                       </span>
@@ -788,6 +800,56 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
         onClose={() => setIsSizeGuideOpen(false)}
         defaultTab={product.category === "shoe" ? "shoes" : "clothing"}
       />
+      {lightboxOpen && product.images.length > 0 && (
+        <div
+          className="fixed inset-0 z-50 bg-black/90 flex flex-col items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Product image zoom view"
+        >
+          <div className="w-full max-w-4xl flex items-center justify-between text-white pb-3">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(1))))}
+                className="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-semibold"
+                aria-label="Zoom out"
+              >
+                −
+              </button>
+              <span className="text-xs font-mono min-w-[3rem] text-center">
+                {Math.round(zoom * 100)}%
+              </span>
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(1))))}
+                className="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-semibold"
+                aria-label="Zoom in"
+              >
+                +
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(false)}
+              className="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 text-xs font-semibold"
+              aria-label="Close image view"
+            >
+              Close
+            </button>
+          </div>
+
+          <div className="relative w-full max-w-4xl h-[75dvh] overflow-auto flex items-center justify-center">
+            <img
+              src={product.images[activeImageIdx] || product.images[0]}
+              alt={product.name}
+              onClick={() => setZoom((z) => (z > 1 ? 1 : 2))}
+              style={{ transform: `scale(${zoom})`, transformOrigin: "center center" }}
+              className="max-h-full max-w-full object-contain transition-transform duration-200 cursor-zoom-in select-none"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
