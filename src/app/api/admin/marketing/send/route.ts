@@ -31,9 +31,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: subjectRes.error }, { status: 400 });
   }
 
-  const messageRes = validateBoundedText(raw.body, "Message", 1, 5000);
-  if (!messageRes.ok) {
-    return NextResponse.json({ error: messageRes.error }, { status: 400 });
+  const htmlInput = typeof raw.htmlContent === "string" ? raw.htmlContent.trim() : "";
+  const messageText = typeof raw.body === "string" ? raw.body.trim() : "";
+
+  if (!htmlInput && !messageText) {
+    return NextResponse.json({ error: "Message is required." }, { status: 400 });
+  }
+  if (htmlInput.length > 500000 || messageText.length > 5000) {
+    return NextResponse.json({ error: "Message is too long." }, { status: 400 });
   }
 
   const rawEmails = Array.isArray(raw.emails) ? raw.emails : [];
@@ -57,11 +62,13 @@ export async function POST(req: NextRequest) {
   const senderName =
     process.env.NEWSLETTER_SENDER_NAME?.trim() || "Cloudlette";
 
-  const escapedBody = messageRes.value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/\n/g, "<br/>");
+  const finalHtml =
+    htmlInput ||
+    `<div style="font-family:sans-serif;line-height:1.6;color:#1E1815;">${messageText
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/\n/g, "<br/>")}</div>`;
 
   try {
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -75,7 +82,7 @@ export async function POST(req: NextRequest) {
         sender: { name: senderName, email: senderEmail },
         to: validEmails.map((email) => ({ email })),
         subject: subjectRes.value,
-        htmlContent: `<div style="font-family:sans-serif;line-height:1.6;color:#1E1815;">${escapedBody}</div>`,
+        htmlContent: finalHtml,
       }),
     });
 
