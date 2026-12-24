@@ -125,14 +125,30 @@ export default function AdminOrderDetailPage(props: {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/admin/orders", { credentials: "include" });
+      const res = await fetch(`/api/admin/orders/${encodeURIComponent(id)}`, {
+        credentials: "include",
+        cache: "no-store",
+      });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      if (res.ok && data?.order) {
+        setOrder(data.order as Order);
+        return;
+      }
+      const listRes = await fetch("/api/admin/orders", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      const listData = await listRes.json().catch(() => ({}));
+      if (!listRes.ok) {
         throw new Error(
-          typeof data?.error === "string" ? data.error : "Unable to load order."
+          typeof listData?.error === "string"
+            ? listData.error
+            : "Unable to load order."
         );
       }
-      const list = Array.isArray(data?.orders) ? (data.orders as Order[]) : [];
+      const list = Array.isArray(listData?.orders)
+        ? (listData.orders as Order[])
+        : [];
       const found = list.find((o) => o.id === id) || null;
       if (!found) {
         throw new Error("Order not found.");
