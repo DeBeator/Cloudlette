@@ -239,6 +239,29 @@ export async function GET(req: NextRequest) {
     startYmd = formatDateYmd(addDays(new Date(`${todayYmd}T00:00:00Z`), -days));
   }
 
+  const ANALYTICS_START_DATE = "2026-12-24";
+  if (endYmd < ANALYTICS_START_DATE) {
+    return NextResponse.json(
+      {
+        connected: true,
+        daysAreUtc: false,
+        range: { start: startYmd, end: endYmd },
+        totals: { visits: 0, pageViews: 0, pagesPerVisit: 0 },
+        previousTotals: { visits: 0, pageViews: 0, pagesPerVisit: 0 },
+        series: [],
+        topPages: [],
+        topProducts: [],
+        sources: [],
+        countries: [],
+        devices: [],
+      },
+      { status: 200, headers: { "Cache-Control": "private, max-age=300" } }
+    );
+  }
+  if (startYmd < ANALYTICS_START_DATE) {
+    startYmd = ANALYTICS_START_DATE;
+  }
+
   const startMs = new Date(`${startYmd}T00:00:00Z`).getTime();
   const endMs = new Date(`${endYmd}T00:00:00Z`).getTime();
   const spanDays = Math.max(1, Math.round((endMs - startMs) / 86400000) + 1);
