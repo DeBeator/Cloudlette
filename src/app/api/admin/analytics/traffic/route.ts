@@ -239,7 +239,8 @@ export async function GET(req: NextRequest) {
     startYmd = formatDateYmd(addDays(new Date(`${todayYmd}T00:00:00Z`), -days));
   }
 
-  const ANALYTICS_START_DATE = "2026-12-24";
+  const ANALYTICS_START_DATE = "2026-12-25";
+  const ANALYTICS_START_ISO = "2026-12-25T08:55:00Z";
   if (endYmd < ANALYTICS_START_DATE) {
     return NextResponse.json(
       {
@@ -269,7 +270,8 @@ export async function GET(req: NextRequest) {
   const prevEndYmd = formatDateYmd(addDays(new Date(`${startYmd}T00:00:00Z`), -1));
   const prevStartYmd = formatDateYmd(addDays(new Date(`${prevEndYmd}T00:00:00Z`), -(spanDays - 1)));
 
-  const startIso = `${startYmd}T00:00:00Z`;
+  const rawStartIso = `${startYmd}T00:00:00Z`;
+  const startIso = rawStartIso < ANALYTICS_START_ISO ? ANALYTICS_START_ISO : rawStartIso;
   const endIso = `${endYmd}T23:59:59Z`;
   const prevStartIso = `${prevStartYmd}T00:00:00Z`;
   const prevEndIso = `${prevEndYmd}T23:59:59Z`;
@@ -320,10 +322,13 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  const prevSeriesRes = await runCfQuery(
-    token,
-    buildSeriesQuery(timeDim, useNotLike, prevStartIso, prevEndIso)
-  );
+  const prevSeriesRes =
+    prevEndYmd < ANALYTICS_START_DATE
+      ? { data: { viewer: { accounts: [{ rumPageloadEventsAdaptiveGroups: [] }] } } }
+      : await runCfQuery(
+          token,
+          buildSeriesQuery(timeDim, useNotLike, prevStartIso, prevEndIso)
+        );
 
   const currentGroups = currentSeriesRes.data?.viewer?.accounts?.[0]?.rumPageloadEventsAdaptiveGroups || [];
   const prevGroups = prevSeriesRes.data?.viewer?.accounts?.[0]?.rumPageloadEventsAdaptiveGroups || [];
