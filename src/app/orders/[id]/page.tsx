@@ -117,6 +117,8 @@ export default function OrderDetailPage(
         date: liveOrder.date,
         status: liveOrder.status,
         deliveryType: liveOrder.deliveryType,
+        shippingZoneName: liveOrder.shippingZoneName,
+        estimatedDelivery: liveOrder.estimatedDelivery,
         address: liveOrder.address || "",
         subtotal: liveOrder.subtotal,
         shippingFee: liveOrder.shippingFee,
@@ -268,7 +270,10 @@ export default function OrderDetailPage(
               </div>
               <div className="flex justify-between text-dark-muted">
                 <span>
-                  Shipping Fee ({order.deliveryType === "pickup" ? "Pickup" : "Home Delivery"})
+                  Shipping Fee (
+                  {order.shippingZoneName ||
+                    (order.deliveryType === "pickup" ? "Pickup" : "Delivery")}
+                  )
                 </span>
                 <span className="font-semibold text-dark">{formatPrice(order.shippingFee)}</span>
               </div>
@@ -298,9 +303,10 @@ export default function OrderDetailPage(
                   Method
                 </span>
                 <span className="font-semibold text-dark">
-                  {order.deliveryType === "pickup"
-                    ? "Berger Park Pickup"
-                    : "Home Delivery"}
+                  {order.shippingZoneName ||
+                    (order.deliveryType === "pickup"
+                      ? "Pickup"
+                      : "Delivery")}
                 </span>
               </div>
 
@@ -317,33 +323,27 @@ export default function OrderDetailPage(
             </div>
 
             {/* Delivery Estimate Banner */}
-            <div className="p-4 bg-cream-light rounded-2xl border border-blush/50 flex items-center space-x-3 text-xs">
-              {order.deliveryType === "pickup" ? (
-                <>
+            {order.estimatedDelivery && (
+              <div className="p-4 bg-cream-light rounded-2xl border border-blush/50 flex items-center space-x-3 text-xs">
+                {order.deliveryType === "pickup" ? (
                   <MapPin className="h-5 w-5 text-gold flex-shrink-0" />
-                  <div>
-                    <p className="font-bold text-dark uppercase tracking-wider">
-                      Ready for pickup within 24 hours
-                    </p>
-                    <p className="text-dark-muted font-light mt-0.5">
-                      Collection point: Berger Park Station, Lagos.
-                    </p>
-                  </div>
-                </>
-              ) : (
-                <>
+                ) : (
                   <Truck className="h-5 w-5 text-gold flex-shrink-0" />
-                  <div>
-                    <p className="font-bold text-dark uppercase tracking-wider">
-                      Estimated delivery: 3–5 business days
-                    </p>
+                )}
+                <div>
+                  <p className="font-bold text-dark uppercase tracking-wider">
+                    {order.deliveryType === "pickup"
+                      ? `Estimated pickup: ${order.estimatedDelivery}`
+                      : `Estimated delivery: ${order.estimatedDelivery}`}
+                  </p>
+                  {order.shippingZoneName && (
                     <p className="text-dark-muted font-light mt-0.5">
-                      Shipped via express courier with real-time SMS alerts.
+                      {order.shippingZoneName}
                     </p>
-                  </div>
-                </>
-              )}
-            </div>
+                  )}
+                </div>
+              </div>
+            )}
 
             {/* Visual Timeline Tracker */}
             <OrderTimelineStepper status={order.status} />

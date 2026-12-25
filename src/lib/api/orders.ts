@@ -124,6 +124,30 @@ export function mapBackendOrder(payload: unknown): Order | null {
           .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
           .join(", ") || undefined);
 
+  const zoneObj = isRecord(unwrapped.shippingZone) ? unwrapped.shippingZone : null;
+  const shippingZoneId =
+    (typeof unwrapped.shippingZoneId === "string" && unwrapped.shippingZoneId) ||
+    (zoneObj && typeof zoneObj.id === "string" && zoneObj.id) ||
+    undefined;
+  const shippingZoneName =
+    (zoneObj && typeof zoneObj.location === "string" && zoneObj.location.trim()) ||
+    (typeof unwrapped.shippingZoneName === "string" && unwrapped.shippingZoneName.trim()) ||
+    (typeof unwrapped.shippingLocation === "string" && unwrapped.shippingLocation.trim()) ||
+    undefined;
+  const estimatedDelivery =
+    (zoneObj &&
+      typeof zoneObj.estimatedDeliveryTime === "string" &&
+      zoneObj.estimatedDeliveryTime.trim()) ||
+    (typeof unwrapped.estimatedDeliveryTime === "string" &&
+      unwrapped.estimatedDeliveryTime.trim()) ||
+    (typeof unwrapped.estimatedDelivery === "string" &&
+      unwrapped.estimatedDelivery.trim()) ||
+    undefined;
+
+  const isPickup = Boolean(
+    shippingZoneName && /pick\s*up/i.test(shippingZoneName)
+  );
+
   return {
     id,
     orderNumber:
@@ -136,7 +160,10 @@ export function mapBackendOrder(payload: unknown): Order | null {
       (typeof unwrapped.date === "string" && unwrapped.date) ||
       new Date().toISOString(),
     status: normalizeStatus(unwrapped.status ?? unwrapped.orderStatus),
-    deliveryType: "delivery",
+    deliveryType: isPickup ? "pickup" : "delivery",
+    shippingZoneId,
+    shippingZoneName,
+    estimatedDelivery,
     address: formattedAddress,
     customer: {
       name:

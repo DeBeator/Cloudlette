@@ -102,6 +102,8 @@ export interface Order {
   total: number;
   trackingNumber?: string;
   estimatedDelivery?: string;
+  shippingZoneId?: string;
+  shippingZoneName?: string;
 }
 
 // ─── User ────────────────────────────────────────────────────────────
