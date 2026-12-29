@@ -130,6 +130,7 @@ export function mapBackendOrder(payload: unknown): Order | null {
     (zoneObj && typeof zoneObj.id === "string" && zoneObj.id) ||
     undefined;
   const shippingZoneName =
+    (typeof unwrapped.shippingOption === "string" && unwrapped.shippingOption.trim()) ||
     (zoneObj && typeof zoneObj.location === "string" && zoneObj.location.trim()) ||
     (typeof unwrapped.shippingZoneName === "string" && unwrapped.shippingZoneName.trim()) ||
     (typeof unwrapped.shippingLocation === "string" && unwrapped.shippingLocation.trim()) ||

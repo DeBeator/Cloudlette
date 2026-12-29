@@ -73,6 +73,12 @@ export async function POST(request: Request) {
       typeof body.shippingZoneId === "string" ? body.shippingZoneId.trim() : "";
     const existingOrderId =
       typeof body.orderId === "string" ? body.orderId.trim() : "";
+    const pointsToRedeem =
+      typeof body.pointsToRedeem === "number" &&
+      Number.isInteger(body.pointsToRedeem) &&
+      body.pointsToRedeem > 0
+        ? body.pointsToRedeem
+        : 0;
 
     let orderId = existingOrderId;
     let checkoutTokens = null;
@@ -87,7 +93,11 @@ export async function POST(request: Request) {
 
       const checkoutRes = await backendFetch("/api/Order/checkout", {
         method: "POST",
-        body: JSON.stringify({ addressId, shippingZoneId }),
+        body: JSON.stringify({
+          addressId,
+          shippingZoneId,
+          pointsToRedeem,
+        }),
       });
       checkoutTokens = checkoutRes.refreshedTokens;
       const checkoutBody = await safeParseJson(checkoutRes.response);

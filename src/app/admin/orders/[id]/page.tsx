@@ -86,7 +86,7 @@ export default function AdminOrderDetailPage(props: {
     <div><strong>${order.customer?.name || "—"}</strong></div>
     ${order.customer?.phone ? `<div>${order.customer.phone}</div>` : ""}
     ${order.customer?.email ? `<div class="muted">${order.customer.email}</div>` : ""}
-    <div>${order.address || "—"}</div>
+    <div>${order.deliveryType === "pickup" ? order.shippingZoneName || order.address || "Pick up at Berger park in Lagos" : order.address || order.shippingZoneName || "—"}</div>
   </div>
   <table>
     <thead>
@@ -295,7 +295,11 @@ export default function AdminOrderDetailPage(props: {
               <p className="text-xs uppercase tracking-wider text-dark-muted">
                 {order.deliveryType === "pickup" ? "Pickup" : "Delivery"}
               </p>
-              <p className="text-sm text-dark">{order.address || "—"}</p>
+              <p className="text-sm text-dark">
+                {order.deliveryType === "pickup"
+                  ? order.shippingZoneName || order.address || "Pick up at Berger park in Lagos"
+                  : order.address || order.shippingZoneName || "—"}
+              </p>
             </div>
           </div>
 

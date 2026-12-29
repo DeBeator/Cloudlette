@@ -61,18 +61,35 @@ export async function GET() {
         : null;
 
     // ASSUMED: backend returns an object with one of these numeric point fields
-    const points = obj
-      ? pickNumber(obj, ["points", "loyaltyPoints", "balance", "totalPoints", "availablePoints"])
+    const rawPoints = obj
+      ? pickNumber(obj, [
+          "points",
+          "rewardPoints",
+          "loyaltyPoints",
+          "pointsBalance",
+          "pointBalance",
+          "currentPoints",
+          "balance",
+          "totalPoints",
+          "availablePoints",
+        ])
       : null;
+
+    // ASSUMED: optional monetary value, tier, and transaction history fields
+    const cashValue = obj
+      ? pickNumber(obj, ["cashValue", "nairaValue", "amount", "monetaryValue", "rewardValue", "cashbackValue"])
+      : null;
+
+    const points =
+      rawPoints !== null
+        ? rawPoints
+        : cashValue !== null && cashValue > 0
+          ? Math.floor(cashValue / 200)
+          : null;
 
     if (points === null) {
       logResponseKeyNames("rewards.me", payload);
     }
-
-    // ASSUMED: optional monetary value, tier, and transaction history fields
-    const cashValue = obj
-      ? pickNumber(obj, ["cashValue", "nairaValue", "amount", "monetaryValue"])
-      : null;
     const tier = obj ? pickString(obj, ["tier", "level", "tierName"]) : null;
     const history =
       obj && Array.isArray(obj.history)

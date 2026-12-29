@@ -62,6 +62,8 @@ export function LiveCheckoutForm() {
   const [submittingPayment, setSubmittingPayment] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [savedOrderId, setSavedOrderId] = useState<string | null>(null);
+  const [availablePoints, setAvailablePoints] = useState(0);
+  const [redeemRewards, setRedeemRewards] = useState(false);
 
   const cartSignature = items
     .map((i) => `${i.variantId}:${i.quantity}`)
@@ -71,6 +73,14 @@ export function LiveCheckoutForm() {
 
   useEffect(() => {
     setMounted(true);
+    fetch("/api/rewards/me", { credentials: "include", cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && typeof data.points === "number" && data.points > 0) {
+          setAvailablePoints(data.points);
+        }
+      })
+      .catch(() => null);
   }, []);
 
   // Restore saved orderId for the current cart if Payment/initialize previously failed
@@ -242,6 +252,7 @@ export function LiveCheckoutForm() {
             : {
                 addressId: selectedAddressId,
                 shippingZoneId: selectedZoneId,
+                pointsToRedeem: redeemRewards && availablePoints >= 5 ? 5 : 0,
               }
         ),
       });
@@ -676,6 +687,33 @@ export function LiveCheckoutForm() {
                     {formatPrice(selectedZone.shippingFee)}
                   </span>
                 </div>
+              )}
+
+              {availablePoints >= 5 && (
+                <label className="p-4 rounded-2xl bg-cream/60 border border-gold/40 text-xs flex items-center justify-between gap-3 cursor-pointer">
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={redeemRewards}
+                      onChange={(e) => {
+                        setRedeemRewards(e.target.checked);
+                        setSavedOrderId(null);
+                      }}
+                      className="rounded border-blush/60"
+                    />
+                    <div>
+                      <p className="font-bold text-dark">
+                        Redeem 5 Loyalty Points (₦1,000 off)
+                      </p>
+                      <p className="text-dark-muted text-[11px]">
+                        You have {availablePoints.toLocaleString()} points available. Applied to products subtotal (excludes delivery fee).
+                      </p>
+                    </div>
+                  </div>
+                  <span className="font-mono font-bold text-emerald-700 shrink-0">
+                    -₦1,000
+                  </span>
+                </label>
               )}
 
               {zones.length === 0 && (
