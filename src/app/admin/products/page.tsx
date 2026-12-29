@@ -17,6 +17,13 @@ export const dynamic = "force-dynamic";
 
 interface AdminProductItem extends Product {
   isActive?: boolean;
+  categoryId?: string;
+  categoryName?: string;
+}
+
+interface AdminCategory {
+  id: string;
+  name: string;
 }
 
 export default function AdminProductsPage() {
@@ -25,6 +32,9 @@ export default function AdminProductsPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [productToDelete, setProductToDelete] = useState<AdminProductItem | null>(null);
   const [liveProducts, setLiveProducts] = useState<AdminProductItem[]>([]);
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [addingCategory, setAddingCategory] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const loadProducts = useCallback(async () => {
@@ -36,6 +46,7 @@ export default function AdminProductsPage() {
         throw new Error(data?.error || "Failed to load products");
       }
       setLiveProducts(Array.isArray(data.products) ? data.products : []);
+      setCategories(Array.isArray(data.categories) ? data.categories : []);
     } catch (err: unknown) {
       showToast(
         "Load Failed",
@@ -45,6 +56,34 @@ export default function AdminProductsPage() {
       setLoading(false);
     }
   }, [showToast]);
+
+  const handleAddCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newCategoryName.trim();
+    if (!trimmed) return;
+    setAddingCategory(true);
+    try {
+      const res = await fetch("/api/admin/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: trimmed, description: "" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to add category");
+      }
+      showToast("Category Added", `"${trimmed}" created.`);
+      setNewCategoryName("");
+      await loadProducts();
+    } catch (err: unknown) {
+      showToast(
+        "Category Error",
+        err instanceof Error ? err.message : "Unable to add category"
+      );
+    } finally {
+      setAddingCategory(false);
+    }
+  };
 
   useEffect(() => {
     void loadProducts();
@@ -56,7 +95,10 @@ export default function AdminProductsPage() {
     return allProducts.filter((prod) => {
       const matchesSearch = prod.name.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCategory =
-        selectedCategory === "all" || prod.category.toLowerCase() === selectedCategory.toLowerCase();
+        selectedCategory === "all" ||
+        prod.categoryId === selectedCategory ||
+        prod.category.toLowerCase() === selectedCategory.toLowerCase() ||
+        (prod.categoryName || "").toLowerCase() === selectedCategory.toLowerCase();
       return matchesSearch && matchesCategory;
     });
   }, [allProducts, searchTerm, selectedCategory]);
@@ -120,7 +162,7 @@ export default function AdminProductsPage() {
           />
         </div>
 
-        <div className="w-full sm:w-48">
+        <div className="w-full sm:w-56">
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
@@ -128,12 +170,35 @@ export default function AdminProductsPage() {
             className="w-full bg-cream-light/50 border border-blush/40 rounded-xl px-3 py-2.5 text-xs text-dark font-medium focus:outline-none focus:border-gold cursor-pointer"
           >
             <option value="all">All Categories</option>
-            <option value="bag">Bags</option>
-            <option value="shoe">Shoes</option>
-            <option value="top">Tops</option>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.name}
+              </option>
+            ))}
           </select>
         </div>
       </div>
+
+      {/* Quick Add Category */}
+      <form
+        onSubmit={handleAddCategory}
+        className="bg-white rounded-2xl p-4 border border-blush/60 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
+      >
+        <Input
+          type="text"
+          placeholder="New category name (e.g. Jeans, Stockings, Wallets, Available on Request)..."
+          value={newCategoryName}
+          onChange={(e) => setNewCategoryName(e.target.value)}
+          className="flex-1 bg-cream-light/50 border-blush/40 focus:border-gold rounded-xl text-base sm:text-xs py-2.5"
+        />
+        <Button
+          type="submit"
+          disabled={addingCategory || !newCategoryName.trim()}
+          className="rounded-xl px-5 py-2.5 text-xs uppercase tracking-wider shrink-0"
+        >
+          {addingCategory ? "Adding..." : "+ Add Category"}
+        </Button>
+      </form>
 
       {/* Desktop Products Table Area (hidden on mobile) */}
       <div className="hidden md:block bg-white rounded-3xl border border-blush/60 shadow-xs overflow-hidden">

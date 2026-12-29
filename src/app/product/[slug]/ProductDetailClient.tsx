@@ -355,7 +355,7 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
                       fill
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 45vw"
                       priority
-                      className="object-contain object-center w-full h-full"
+                      className="object-cover object-center w-full h-full"
                     />
                   </button>
                   {hasDiscount && (

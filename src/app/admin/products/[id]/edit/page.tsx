@@ -308,7 +308,44 @@ export default function EditProductPage(props: {
       if (!res.ok) {
         throw new Error(data?.error || "Failed to update product");
       }
-      showToast("Product Updated", `"${name.trim()}" saved.`);
+
+      // Also save all variants so quantity/price edits persist when clicking Save Changes
+      for (const v of variants) {
+        const vUrl = v.isNew
+          ? "/api/admin/variants"
+          : `/api/admin/variants/${v.id}`;
+        const vMethod = v.isNew ? "POST" : "PUT";
+        const vBody = v.isNew
+          ? {
+              productId: params.id,
+              size: v.size.trim() || null,
+              color: v.color.trim() || "Default",
+              price: Number(v.price || price || 0),
+              costPrice: Number(costPrice || 0),
+              stock: Number(v.stockQty),
+              sku: v.sku.trim(),
+            }
+          : {
+              id: v.id,
+              size: v.size.trim() || null,
+              color: v.color.trim() || "Default",
+              price: Number(v.price || price || 0),
+              costPrice: Number(costPrice || 0),
+              stock: Number(v.stockQty),
+              sku: v.sku.trim(),
+            };
+        const vRes = await fetch(vUrl, {
+          method: vMethod,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(vBody),
+        });
+        const vData = await vRes.json().catch(() => ({}));
+        if (!vRes.ok) {
+          throw new Error(vData?.error || `Failed to save variant ${v.color || v.sku}`);
+        }
+      }
+
+      showToast("Product Updated", `"${name.trim()}" and variants saved.`);
       await loadLiveProduct();
       router.refresh();
     } catch (err: unknown) {
