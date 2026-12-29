@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { proxyAdminRequest } from "@/lib/api/admin-proxy";
 import { readJsonBody } from "@/lib/api/backend";
 import {
@@ -45,7 +46,7 @@ export async function PUT(
       ? body.size.trim().slice(0, 30)
       : null;
 
-  return proxyAdminRequest(
+  const res = await proxyAdminRequest(
     `/api/ProductVariant/${encodeURIComponent(id)}`,
     {
       method: "PUT",
@@ -61,6 +62,10 @@ export async function PUT(
     },
     request
   );
+  if (res.ok) {
+    revalidatePath("/", "layout");
+  }
+  return res;
 }
 
 export async function DELETE(
@@ -68,9 +73,13 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  return proxyAdminRequest(
+  const res = await proxyAdminRequest(
     `/api/ProductVariant/${encodeURIComponent(id)}`,
     { method: "DELETE" },
     request
   );
+  if (res.ok) {
+    revalidatePath("/", "layout");
+  }
+  return res;
 }

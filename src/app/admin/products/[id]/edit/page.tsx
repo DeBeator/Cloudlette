@@ -514,7 +514,17 @@ export default function EditProductPage(props: {
                   required
                   min="0"
                   value={price}
-                  onChange={(e) => setPrice(e.target.value)}
+                  onChange={(e) => {
+                    const nextPrice = e.target.value;
+                    setVariants((prev) =>
+                      prev.map((v) =>
+                        v.price === price || v.price === ""
+                          ? { ...v, price: nextPrice }
+                          : v
+                      )
+                    );
+                    setPrice(nextPrice);
+                  }}
                   className="pl-10 pr-4 bg-white border-blush/60 focus:border-gold rounded-xl py-3 text-sm font-mono"
                 />
               </div>
