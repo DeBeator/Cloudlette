@@ -14,7 +14,7 @@ export default function TermsPage() {
             Terms & Conditions
           </h1>
           <p className="text-xs text-dark-muted font-light">
-            Last updated: August 2026
+            Last updated: December 2026
           </p>
         </div>
 
@@ -34,7 +34,7 @@ export default function TermsPage() {
               2. Products & Pricing
             </h2>
             <p className="text-dark-muted">
-              Cloudlette carries bags, shoes, and tops for women. We make every effort to display product colors, materials, and sizes as accurately as possible.
+              Cloudlette carries bags, shoes, tops, jeans, stockings, wallets, and curated fashion pieces for women. We make every effort to display product colors, materials, and sizes as accurately as possible.
             </p>
             <ul className="list-disc list-inside space-y-1.5 text-dark-muted pl-2">
               <li>All prices are stated in Nigerian Naira (₦).</li>
@@ -66,7 +66,19 @@ export default function TermsPage() {
 
           <section className="space-y-3">
             <h2 className="font-heading text-xl sm:text-2xl font-normal text-dark">
-              5. Intellectual Property
+              5. Loyalty Rewards Program
+            </h2>
+            <ul className="list-disc list-inside space-y-1.5 text-dark-muted pl-2">
+              <li>Customers earn 1 loyalty point for every ₦20,000 spent on completed orders, up to a maximum of 5 points per order.</li>
+              <li>Accumulating 5 points unlocks a ₦1,000 reward that can be redeemed on a future order at checkout.</li>
+              <li>When redeemed, 5 points are deducted automatically and any remaining points stay in your account.</li>
+              <li>Reward points have no cash surrender value and cannot be used to pay for delivery fees.</li>
+            </ul>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="font-heading text-xl sm:text-2xl font-normal text-dark">
+              6. Intellectual Property
             </h2>
             <p className="text-dark-muted">
               All content on this site — including text, logos, graphics, photography, and software — is the property of Cloudlette and is protected by copyright and intellectual property laws.
@@ -75,7 +87,7 @@ export default function TermsPage() {
 
           <section className="space-y-3">
             <h2 className="font-heading text-xl sm:text-2xl font-normal text-dark">
-              6. Governing Law & Contact
+              7. Governing Law &amp; Contact
             </h2>
             <p className="text-dark-muted">
               These terms are governed by and construed in accordance with the laws of the Federal Republic of Nigeria. If you have any questions regarding these Terms & Conditions, please contact us:

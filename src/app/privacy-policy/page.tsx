@@ -14,7 +14,7 @@ export default function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="text-xs text-dark-muted font-light">
-            Last updated: August 2026
+            Last updated: December 2026
           </p>
         </div>
 
@@ -40,7 +40,7 @@ export default function PrivacyPolicyPage() {
               <li>Contact details: Full name, phone number, and email address.</li>
               <li>Delivery details: Physical street address, city, state, and country.</li>
               <li>Order details: Products selected, order history, and fulfillment preference (Home Delivery or Berger Pickup).</li>
-              <li>Communication records: Messages sent via our contact form, email, or WhatsApp.</li>
+              <li>Communication records: Messages sent via email, phone, or WhatsApp, as well as newsletter subscriptions.</li>
             </ul>
           </section>
 
@@ -70,7 +70,30 @@ export default function PrivacyPolicyPage() {
 
           <section className="space-y-3">
             <h2 className="font-heading text-xl sm:text-2xl font-normal text-dark">
-              5. Shipping & Logistics Partners
+              5. Cookies, Local Storage &amp; Analytics
+            </h2>
+            <p className="text-dark-muted">
+              We use strictly necessary cookies and browser storage to keep the store working properly:
+            </p>
+            <ul className="list-disc list-inside space-y-1.5 text-dark-muted pl-2">
+              <li>Authentication cookies: Secure, HTTP-only session cookies that keep you signed in to your Cloudlette account. These are cleared when you sign out.</li>
+              <li>Browser storage: Your guest shopping bag and saved wishlist items are stored locally on your device so they persist between visits.</li>
+              <li>Analytics: We use Cloudflare Web Analytics to understand overall store traffic. It is cookie-free and anonymous and does not track you across other websites.</li>
+            </ul>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="font-heading text-xl sm:text-2xl font-normal text-dark">
+              6. Email Updates &amp; Marketing
+            </h2>
+            <p className="text-dark-muted">
+              When you subscribe to our newsletter or create an account, we may send you welcome messages, restock alerts, and store updates via our email provider (Brevo). You can unsubscribe from promotional emails at any time.
+            </p>
+          </section>
+
+          <section className="space-y-3">
+            <h2 className="font-heading text-xl sm:text-2xl font-normal text-dark">
+              7. Shipping &amp; Logistics Partners
             </h2>
             <p className="text-dark-muted">
               To deliver your packages safely across Lagos, nationwide within Nigeria, or internationally to Ghana, Benin Republic, Cotonou, and Abidjan, we share your necessary contact and address details with our vetted courier and dispatch partners.
@@ -79,7 +102,7 @@ export default function PrivacyPolicyPage() {
 
           <section className="space-y-3">
             <h2 className="font-heading text-xl sm:text-2xl font-normal text-dark">
-              6. Data Protection & Contact
+              8. Data Protection &amp; Contact
             </h2>
             <p className="text-dark-muted">
               We implement appropriate technical and organizational measures to safeguard your personal data. You have the right to request updates to or deletion of your personal details at any time. For privacy inquiries, please contact us at:
