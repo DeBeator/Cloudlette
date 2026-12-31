@@ -1,43 +1,107 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import { SparkleDoodle } from "@/components/ui/decorative-icons";
 import { useProducts } from "@/hooks/useProducts";
+import type { Category } from "@/types";
+
+const KNOWN_CATEGORY_META: Record<
+  string,
+  { internalKey: string; tagline: string; badge: string }
+> = {
+  bags: {
+    internalKey: "bag",
+    tagline: "Structured leather totes, clutches & woven bags",
+    badge: "",
+  },
+  shoes: {
+    internalKey: "shoe",
+    tagline: "Classic Mary Janes, loafers & block heels",
+    badge: "Statement Footwear",
+  },
+  tops: {
+    internalKey: "top",
+    tagline: "Cream knitwear, silk blouses & ribbed tops",
+    badge: "Chic Knits",
+  },
+};
+
+const EXCLUDED_HOME_SLUGS = new Set(["new-arrivals", "new-arrival", "fast-selling"]);
 
 export function CategorySection() {
   const { data: products } = useProducts();
-  const bagImg = products.find((p) => p.category === "bag" && p.images[0])?.images[0] || "";
-  const shoeImg = products.find((p) => p.category === "shoe" && p.images[0])?.images[0] || "";
-  const topImg = products.find((p) => p.category === "top" && p.images[0])?.images[0] || "";
+  const [liveCategories, setLiveCategories] = useState<Category[]>([]);
 
-  const categories = [
-    {
-      name: "Bags",
-      slug: "bags",
-      tagline: "Structured leather totes, clutches & woven bags",
-      href: "/shop/bags",
-      badge: "",
-      image: bagImg,
-    },
-    {
-      name: "Shoes",
-      slug: "shoes",
-      tagline: "Classic Mary Janes, loafers & block heels",
-      href: "/shop/shoes",
-      badge: "Statement Footwear",
-      image: shoeImg,
-    },
-    {
-      name: "Tops",
-      slug: "tops",
-      tagline: "Cream knitwear, silk blouses & ribbed tops",
-      href: "/shop/tops",
-      badge: "Chic Knits",
-      image: topImg,
-    },
-  ];
+  useEffect(() => {
+    fetch("/api/categories", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setLiveCategories(data as Category[]);
+        }
+      })
+      .catch(() => null);
+  }, []);
+
+  const categoriesToRender =
+    liveCategories.length > 0
+      ? liveCategories
+          .filter((cat) => !EXCLUDED_HOME_SLUGS.has(cat.slug.toLowerCase()))
+          .map((cat) => {
+            const slugLower = cat.slug.toLowerCase();
+            const meta = KNOWN_CATEGORY_META[slugLower];
+            const internalKey = meta?.internalKey || slugLower;
+            const firstImg =
+              products.find(
+                (p) =>
+                  (p.category.toLowerCase() === internalKey ||
+                    p.category.toLowerCase() === slugLower) &&
+                  p.images[0]
+              )?.images[0] || "";
+
+            return {
+              name: cat.name,
+              slug: cat.slug,
+              tagline:
+                meta?.tagline ||
+                cat.description ||
+                `Explore our ${cat.name.toLowerCase()} collection`,
+              href: `/shop/${cat.slug}`,
+              badge: meta?.badge || "",
+              image: firstImg,
+            };
+          })
+      : [
+          {
+            name: "Bags",
+            slug: "bags",
+            tagline: KNOWN_CATEGORY_META.bags.tagline,
+            href: "/shop/bags",
+            badge: KNOWN_CATEGORY_META.bags.badge,
+            image: products.find((p) => p.category === "bag" && p.images[0])?.images[0] || "",
+          },
+          {
+            name: "Shoes",
+            slug: "shoes",
+            tagline: KNOWN_CATEGORY_META.shoes.tagline,
+            href: "/shop/shoes",
+            badge: KNOWN_CATEGORY_META.shoes.badge,
+            image: products.find((p) => p.category === "shoe" && p.images[0])?.images[0] || "",
+          },
+          {
+            name: "Tops",
+            slug: "tops",
+            tagline: KNOWN_CATEGORY_META.tops.tagline,
+            href: "/shop/tops",
+            badge: KNOWN_CATEGORY_META.tops.badge,
+            image: products.find((p) => p.category === "top" && p.images[0])?.images[0] || "",
+          },
+        ];
+
+  const categories = categoriesToRender;
 
   return (
     <section className="w-full py-12 sm:py-16 lg:py-20 bg-brand-ivory border-b border-brand-beige/60">

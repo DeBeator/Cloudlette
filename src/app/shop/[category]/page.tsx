@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ShopCatalog } from "@/components/shop/ShopCatalog";
+import { getLiveCategories } from "@/lib/api/catalog";
 
 interface CategoryPageProps {
   params: Promise<{ category: string }>;
@@ -105,9 +106,25 @@ const CATEGORY_DATA: Record<
 
 export async function generateMetadata(props: CategoryPageProps): Promise<Metadata> {
   const params = await props.params;
-  const cat = CATEGORY_DATA[params.category.toLowerCase()];
+  const slugLower = params.category.toLowerCase();
+  const cat = CATEGORY_DATA[slugLower];
 
-  if (!cat) {
+  if (cat) {
+    return {
+      title: cat.metaTitle,
+      description: cat.metaDescription,
+      openGraph: {
+        title: cat.metaTitle,
+        description: cat.metaDescription,
+        type: "website",
+        url: `https://cloudlette.com.ng/shop/${params.category}`,
+      },
+    };
+  }
+
+  const liveCats = await getLiveCategories().catch(() => []);
+  const dynamicCat = liveCats.find((c) => c.slug.toLowerCase() === slugLower);
+  if (!dynamicCat) {
     return {
       title: "Category Not Found | Cloudlette",
       description: "The requested category does not exist in our catalog.",
@@ -115,23 +132,39 @@ export async function generateMetadata(props: CategoryPageProps): Promise<Metada
   }
 
   return {
-    title: cat.metaTitle,
-    description: cat.metaDescription,
+    title: `${dynamicCat.name} | Cloudlette`,
+    description: dynamicCat.description || `Shop ${dynamicCat.name} at Cloudlette.`,
     openGraph: {
-      title: cat.metaTitle,
-      description: cat.metaDescription,
+      title: `${dynamicCat.name} | Cloudlette`,
+      description: dynamicCat.description || `Shop ${dynamicCat.name} at Cloudlette.`,
       type: "website",
-      url: `https://cloudlette.com/shop/${params.category}`,
+      url: `https://cloudlette.com.ng/shop/${params.category}`,
     },
   };
 }
 
 export default async function CategoryPage(props: CategoryPageProps) {
   const params = await props.params;
-  const cat = CATEGORY_DATA[params.category.toLowerCase()];
+  const slugLower = params.category.toLowerCase();
+  const cat = CATEGORY_DATA[slugLower];
 
-  if (!cat) {
-    notFound();
+  let forcedCategory: string;
+  let title: string;
+  let description: string;
+
+  if (cat) {
+    forcedCategory = cat.internalCategory;
+    title = cat.title;
+    description = cat.description;
+  } else {
+    const liveCats = await getLiveCategories().catch(() => []);
+    const dynamicCat = liveCats.find((c) => c.slug.toLowerCase() === slugLower);
+    if (!dynamicCat) {
+      notFound();
+    }
+    forcedCategory = dynamicCat.slug;
+    title = dynamicCat.name;
+    description = dynamicCat.description || "";
   }
 
   return (
@@ -151,9 +184,9 @@ export default async function CategoryPage(props: CategoryPageProps) {
       }
     >
       <ShopCatalog
-        forcedCategory={cat.internalCategory}
-        title={cat.title}
-        description={cat.description}
+        forcedCategory={forcedCategory}
+        title={title}
+        description={description}
       />
     </Suspense>
   );

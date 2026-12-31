@@ -17,22 +17,29 @@ type SortOption = "newest" | "best-selling" | "price-asc" | "price-desc";
 type AvailabilityOption = "all" | "in-stock" | "out-of-stock";
 
 interface ShopCatalogProps {
-  forcedCategory?: "bag" | "shoe" | "top" | "jean" | "stockings" | "new-arrival" | "fast-selling";
+  forcedCategory?: string;
   title?: string;
   description?: string;
   showSearchInput?: boolean;
 }
 
-const CATEGORIES = [
+const DEFAULT_CATEGORIES = [
   { id: "all", label: "All Products" },
   { id: "bag", label: "Bags" },
   { id: "shoe", label: "Shoes" },
   { id: "top", label: "Tops" },
-  { id: "jean", label: "Jean" },
-  { id: "stockings", label: "Stockings" },
   { id: "new-arrival", label: "New Arrivals" },
   { id: "fast-selling", label: "Best Selling" },
 ];
+
+function normalizeCategoryKey(slug: string): string {
+  const s = slug.toLowerCase();
+  if (s === "bags" || s === "bag") return "bag";
+  if (s === "shoes" || s === "shoe") return "shoe";
+  if (s === "tops" || s === "top") return "top";
+  if (s === "new-arrivals" || s === "new-arrival") return "new-arrival";
+  return s;
+}
 
 export function ShopCatalog({
   forcedCategory,
@@ -45,21 +52,30 @@ export function ShopCatalog({
   const searchParams = useSearchParams();
 
   const { data: products, loading, error, retry } = useProducts();
+  const [liveCategories, setLiveCategories] = useState<Array<{ id: string; label: string }>>([]);
+
+  useEffect(() => {
+    fetch("/api/categories", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          const mapped = data.map((c: { slug?: string; name?: string }) => {
+            const key = normalizeCategoryKey(c.slug || "");
+            const label =
+              key === "fast-selling" ? "Best Selling" : c.name || c.slug || "";
+            return { id: key, label };
+          });
+          setLiveCategories([{ id: "all", label: "All Products" }, ...mapped]);
+        }
+      })
+      .catch(() => null);
+  }, []);
+
+  const CATEGORIES = liveCategories.length > 0 ? liveCategories : DEFAULT_CATEGORIES;
 
   // Read URL params (accept both singular and plural category slugs)
   const rawCategoryParam = forcedCategory || searchParams?.get("category") || "all";
-  const categoryParam =
-    rawCategoryParam === "bags"
-      ? "bag"
-      : rawCategoryParam === "shoes"
-        ? "shoe"
-        : rawCategoryParam === "tops"
-          ? "top"
-          : rawCategoryParam === "jeans"
-            ? "jean"
-            : rawCategoryParam === "new-arrivals"
-              ? "new-arrival"
-              : rawCategoryParam;
+  const categoryParam = normalizeCategoryKey(rawCategoryParam);
   const colorParam = searchParams?.get("color") || "";
   const sizeParam = searchParams?.get("size") || "";
   const minPriceParam = searchParams?.get("minPrice") || "";
