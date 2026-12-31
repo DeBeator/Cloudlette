@@ -63,6 +63,7 @@ export async function POST(
       {
         method: "POST",
         body: forwardForm,
+        accessTokenOverride: auth.refreshedTokens?.accessToken,
       }
     );
 

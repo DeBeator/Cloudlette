@@ -294,14 +294,16 @@ export async function safeParseJson(response: Response): Promise<unknown> {
  */
 export async function backendFetch(
   path: string,
-  options: RequestInit & { skipAuth?: boolean } = {}
+  options: RequestInit & { skipAuth?: boolean; accessTokenOverride?: string | null } = {}
 ): Promise<BackendFetchResult> {
-  const { skipAuth = false, headers: customHeaders, ...rest } = options;
+  const { skipAuth = false, accessTokenOverride, headers: customHeaders, ...rest } = options;
   const baseUrl = getBackendUrl();
   const targetUrl = `${baseUrl}${path.startsWith("/") ? path : `/${path}`}`;
 
   const cookieStore = await cookies();
-  const accessToken = skipAuth ? undefined : cookieStore.get(ACCESS_TOKEN_COOKIE)?.value;
+  const accessToken = skipAuth
+    ? undefined
+    : accessTokenOverride || cookieStore.get(ACCESS_TOKEN_COOKIE)?.value;
   const refreshToken = skipAuth ? undefined : cookieStore.get(REFRESH_TOKEN_COOKIE)?.value;
 
   const buildHeaders = (token?: string): Headers => {

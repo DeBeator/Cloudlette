@@ -54,6 +54,7 @@ export async function PUT(
       {
         method: "PUT",
         body: JSON.stringify({ orderId: id, status: statusEnum }),
+        accessTokenOverride: auth.refreshedTokens?.accessToken,
       }
     );
 
@@ -74,10 +75,11 @@ export async function PUT(
     }
 
     const res = NextResponse.json({ success: true }, { status: 200 });
-    if (refreshedTokens?.accessToken) {
+    const tokens = refreshedTokens ?? auth.refreshedTokens;
+    if (tokens?.accessToken) {
       setAuthCookies(res, {
-        accessToken: refreshedTokens.accessToken,
-        refreshToken: refreshedTokens.refreshToken,
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
       });
     }
     return res;

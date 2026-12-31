@@ -37,8 +37,12 @@ export async function GET(
 
   try {
     const { id } = await context.params;
+    const tokenOverride = auth.refreshedTokens?.accessToken;
     const [prodRes, categories, variants, rawImages] = await Promise.all([
-      backendFetch(`/api/Product/admin/${encodeURIComponent(id)}`, { method: "GET" }),
+      backendFetch(`/api/Product/admin/${encodeURIComponent(id)}`, {
+        method: "GET",
+        accessTokenOverride: tokenOverride,
+      }),
       fetchList<BackendCategory>("/api/Category"),
       fetchList<BackendProductVariant>(
         `/api/ProductVariant/product/${encodeURIComponent(id)}`

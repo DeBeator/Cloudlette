@@ -18,7 +18,7 @@ export async function GET() {
   try {
     const { response, refreshedTokens, shouldClearCookies } = await backendFetch(
       "/api/ProductVariant/admin/inventory-summary",
-      { method: "GET" }
+      { method: "GET", accessTokenOverride: auth.refreshedTokens?.accessToken }
     );
 
     const raw = await safeParseJson(response);
@@ -39,10 +39,11 @@ export async function GET() {
 
     const data = unwrapEnvelope<unknown>(raw);
     const res = NextResponse.json({ summary: data }, { status: 200 });
-    if (refreshedTokens?.accessToken) {
+    const tokens = refreshedTokens ?? auth.refreshedTokens;
+    if (tokens?.accessToken) {
       setAuthCookies(res, {
-        accessToken: refreshedTokens.accessToken,
-        refreshToken: refreshedTokens.refreshToken,
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
       });
     }
     return res;

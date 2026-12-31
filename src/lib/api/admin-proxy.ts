@@ -49,7 +49,10 @@ export async function proxyAdminRequest(
   try {
     const { response, refreshedTokens, shouldClearCookies } = await backendFetch(
       path,
-      options
+      {
+        ...options,
+        accessTokenOverride: auth.refreshedTokens?.accessToken,
+      }
     );
     const data = await safeParseJson(response);
     const isEnvelopeFailure =

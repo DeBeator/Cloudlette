@@ -18,7 +18,7 @@ export async function GET() {
   try {
     const { response, refreshedTokens, shouldClearCookies } = await backendFetch(
       "/api/Dashboard/system-overview",
-      { method: "GET" }
+      { method: "GET", accessTokenOverride: auth.refreshedTokens?.accessToken }
     );
 
     const raw = await safeParseJson(response);
@@ -49,10 +49,11 @@ export async function GET() {
       },
       { status: 200 }
     );
-    if (refreshedTokens?.accessToken) {
+    const tokens = refreshedTokens ?? auth.refreshedTokens;
+    if (tokens?.accessToken) {
       setAuthCookies(res, {
-        accessToken: refreshedTokens.accessToken,
-        refreshToken: refreshedTokens.refreshToken,
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
       });
     }
     return res;

@@ -31,9 +31,10 @@ export async function GET() {
   if (!auth.ok) return auth.response;
 
   try {
+    const tokenOverride = auth.refreshedTokens?.accessToken;
     const [categoriesRes, productsRes] = await Promise.all([
-      backendFetch("/api/Category", { method: "GET" }),
-      backendFetch("/api/Product", { method: "GET" }),
+      backendFetch("/api/Category", { method: "GET", accessTokenOverride: tokenOverride }),
+      backendFetch("/api/Product", { method: "GET", accessTokenOverride: tokenOverride }),
     ]);
 
     const catBody = await safeParseJson(categoriesRes.response);

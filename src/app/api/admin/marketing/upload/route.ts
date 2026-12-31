@@ -53,6 +53,7 @@ export async function POST(req: NextRequest) {
       {
         method: "POST",
         body: forward,
+        accessTokenOverride: auth.refreshedTokens?.accessToken,
       }
     );
 
@@ -82,10 +83,11 @@ export async function POST(req: NextRequest) {
     }
 
     const res = NextResponse.json({ url }, { status: 200 });
-    if (refreshedTokens?.accessToken) {
+    const tokens = refreshedTokens ?? auth.refreshedTokens;
+    if (tokens?.accessToken) {
       setAuthCookies(res, {
-        accessToken: refreshedTokens.accessToken,
-        refreshToken: refreshedTokens.refreshToken,
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
       });
     }
     return res;
