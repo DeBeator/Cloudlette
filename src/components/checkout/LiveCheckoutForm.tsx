@@ -64,6 +64,7 @@ export function LiveCheckoutForm() {
   const [savedOrderId, setSavedOrderId] = useState<string | null>(null);
   const [availablePoints, setAvailablePoints] = useState(0);
   const [redeemRewards, setRedeemRewards] = useState(false);
+  const [zoneSearch, setZoneSearch] = useState("");
 
   const cartSignature = items
     .map((i) => `${i.variantId}:${i.quantity}`)
@@ -604,30 +605,55 @@ export function LiveCheckoutForm() {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {zones.map((zone) => (
-                      <button
-                        key={zone.id}
-                        type="button"
-                        onClick={() => setSelectedZoneId(zone.id)}
-                        className={`w-full text-left p-4 rounded-2xl border flex items-center justify-between transition-all ${
-                          selectedZoneId === zone.id
-                            ? "border-gold bg-cream/40 ring-1 ring-gold"
-                            : "border-blush/60 hover:border-gold/60"
-                        }`}
-                      >
-                        <div>
-                          <p className="font-semibold text-sm text-dark">{zone.location}</p>
-                          {zone.estimatedDeliveryTime && (
-                            <p className="text-xs text-dark-muted mt-0.5">
-                              Est. {zone.estimatedDeliveryTime}
-                            </p>
-                          )}
-                        </div>
-                        <span className="font-mono font-bold text-sm text-dark">
-                          {formatPrice(zone.shippingFee)}
-                        </span>
-                      </button>
-                    ))}
+                    <Input
+                      type="search"
+                      value={zoneSearch}
+                      onChange={(e) => setZoneSearch(e.target.value)}
+                      placeholder="Search your delivery location (e.g. Lagos, Berger, Abuja)..."
+                      aria-label="Search shipping zone"
+                      className="rounded-xl text-base sm:text-sm bg-cream-light/50 border-blush/60 focus:border-gold"
+                    />
+                    <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                      {zones
+                        .filter((zone) =>
+                          zone.location
+                            .toLowerCase()
+                            .includes(zoneSearch.trim().toLowerCase())
+                        )
+                        .map((zone) => (
+                          <button
+                            key={zone.id}
+                            type="button"
+                            onClick={() => setSelectedZoneId(zone.id)}
+                            className={`w-full text-left p-4 rounded-2xl border flex items-center justify-between transition-all ${
+                              selectedZoneId === zone.id
+                                ? "border-gold bg-cream/40 ring-1 ring-gold"
+                                : "border-blush/60 hover:border-gold/60"
+                            }`}
+                          >
+                            <div>
+                              <p className="font-semibold text-sm text-dark">{zone.location}</p>
+                              {zone.estimatedDeliveryTime && (
+                                <p className="text-xs text-dark-muted mt-0.5">
+                                  Est. {zone.estimatedDeliveryTime}
+                                </p>
+                              )}
+                            </div>
+                            <span className="font-mono font-bold text-sm text-dark">
+                              {formatPrice(zone.shippingFee)}
+                            </span>
+                          </button>
+                        ))}
+                      {zones.filter((zone) =>
+                        zone.location
+                          .toLowerCase()
+                          .includes(zoneSearch.trim().toLowerCase())
+                      ).length === 0 && (
+                        <p className="text-xs text-dark-muted py-3 text-center">
+                          No delivery locations match &ldquo;{zoneSearch}&rdquo;.
+                        </p>
+                      )}
+                    </div>
                   </div>
                 )}
 

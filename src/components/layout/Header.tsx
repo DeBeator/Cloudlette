@@ -100,8 +100,10 @@ export function Header() {
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
   const openDrawer = useCartStore((state) => state.openDrawer);
-  const getTotalItems = useCartStore((state) => state.getTotalItems);
-  const totalItems = mounted ? getTotalItems() : 0;
+  const cartCount = useCartStore((state) =>
+    state.items.reduce((sum, item) => sum + item.quantity, 0)
+  );
+  const totalItems = mounted ? cartCount : 0;
 
   const { user, isAuthenticated, logout } = useAuthStore();
 

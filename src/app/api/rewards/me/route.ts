@@ -81,11 +81,11 @@ export async function GET() {
       : null;
 
     const points =
-      rawPoints !== null
+      rawPoints !== null && rawPoints > 0
         ? rawPoints
         : cashValue !== null && cashValue > 0
           ? Math.floor(cashValue / 200)
-          : null;
+          : rawPoints;
 
     if (points === null) {
       logResponseKeyNames("rewards.me", payload);

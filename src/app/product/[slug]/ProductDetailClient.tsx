@@ -393,12 +393,6 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
                     {isOutOfStock ? "Out of Stock" : "In Stock"}
                   </span>
                 </span>
-                <span className="text-dark-muted/60">·</span>
-                <span className="flex items-center space-x-1 text-dark-muted">
-                  <span className="text-amber-500">★</span>
-                  <span className="font-semibold text-dark">4.8</span>
-                  <span>(24 reviews)</span>
-                </span>
               </div>
 
               {/* "Only X left" warning when stockQty <= 3 */}
@@ -501,7 +495,7 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
                     {selectedColor || "Select a color"}
                   </span>
                 </label>
-                <div className="flex items-center space-x-3">
+                <div className="flex flex-wrap items-center gap-2.5">
                   {availableColors.map((colorName) => {
                     const isSelected = selectedColor === colorName;
                     const hex = getColorHex(colorName);
@@ -509,16 +503,22 @@ export function ProductDetailClient({ slug }: ProductDetailClientProps) {
                     return (
                       <button
                         key={colorName}
+                        type="button"
                         onClick={() => handleColorSelect(colorName)}
-                        className={`w-8 h-8 rounded-full border border-black/10 transition-all ${
+                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-medium transition-all ${
                           isSelected
-                            ? "ring-2 ring-gold ring-offset-2 scale-110"
-                            : "hover:scale-105 opacity-80 hover:opacity-100"
+                            ? "border-dark bg-cream-light text-dark ring-1 ring-dark"
+                            : "border-blush/70 bg-white text-dark-muted hover:border-gold"
                         }`}
-                        style={{ backgroundColor: hex }}
                         title={colorName}
                         aria-label={`Select color ${colorName}`}
-                      />
+                      >
+                        <span
+                          className="w-4 h-4 rounded-full border border-black/20 shrink-0"
+                          style={{ backgroundColor: hex }}
+                        />
+                        <span>{colorName}</span>
+                      </button>
                     );
                   })}
                 </div>
