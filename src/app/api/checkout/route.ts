@@ -73,20 +73,17 @@ export async function POST(request: Request) {
       typeof body.shippingZoneId === "string" ? body.shippingZoneId.trim() : "";
     const existingOrderId =
       typeof body.orderId === "string" ? body.orderId.trim() : "";
-    const pointsToRedeem =
-      typeof body.pointsToRedeem === "number" &&
-      Number.isInteger(body.pointsToRedeem) &&
-      body.pointsToRedeem > 0
-        ? body.pointsToRedeem
-        : 0;
+    const useCashback =
+      body.useCashback === true ||
+      (typeof body.pointsToRedeem === "number" && body.pointsToRedeem > 0);
 
     let orderId = existingOrderId;
     let checkoutTokens = null;
 
     if (!orderId) {
-      if (!addressId || !shippingZoneId) {
+      if (!shippingZoneId) {
         return NextResponse.json(
-          { error: "Please select a shipping address and delivery zone." },
+          { error: "Please select a delivery zone." },
           { status: 400 }
         );
       }
@@ -94,9 +91,9 @@ export async function POST(request: Request) {
       const checkoutRes = await backendFetch("/api/Order/checkout", {
         method: "POST",
         body: JSON.stringify({
-          addressId,
+          addressId: addressId || null,
           shippingZoneId,
-          pointsToRedeem,
+          useCashback,
         }),
       });
       checkoutTokens = checkoutRes.refreshedTokens;

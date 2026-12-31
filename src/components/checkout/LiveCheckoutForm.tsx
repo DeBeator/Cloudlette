@@ -251,9 +251,9 @@ export function LiveCheckoutForm() {
           savedOrderId
             ? { orderId: savedOrderId }
             : {
-                addressId: selectedAddressId,
+                addressId: selectedAddressId || null,
                 shippingZoneId: selectedZoneId,
-                pointsToRedeem: redeemRewards && availablePoints >= 5 ? 5 : 0,
+                useCashback: redeemRewards && availablePoints >= 5,
               }
         ),
       });
