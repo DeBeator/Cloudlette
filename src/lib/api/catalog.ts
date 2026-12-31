@@ -90,11 +90,28 @@ export async function getLiveProducts(): Promise<Product[]> {
   const categoriesById = new Map(rawCategories.map((c) => [c.id, c]));
   const slugById = deriveProductSlugs(activeProducts);
 
+  // Stay strictly under Cloudflare Workers' 50-subrequest limit per invocation:
+  // 2 base calls (Category, Product) leave at most 47 subrequests.
+  const includeVariants = activeProducts.length <= 22;
+
   return Promise.all(
-    activeProducts.map(async (product) => {
+    activeProducts.map(async (product, idx) => {
       const [variants, images] = await Promise.all([
-        fetchVariantsSafe(product.id),
-        fetchImagesSafe(product.id),
+        includeVariants
+          ? fetchVariantsSafe(product.id)
+          : Promise.resolve<BackendProductVariant[]>([
+              {
+                id: product.id,
+                productId: product.id,
+                size: null,
+                color: "Default",
+                price: product.price ?? 0,
+                stock: 1,
+                sku: "",
+                isActive: true,
+              },
+            ]),
+        idx < 45 ? fetchImagesSafe(product.id) : Promise.resolve<unknown[]>([]),
       ]);
       const slug = slugById.get(product.id) ?? product.id;
       return mapBackendProduct(product, slug, categoriesById, variants, images);

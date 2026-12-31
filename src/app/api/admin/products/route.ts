@@ -19,11 +19,18 @@ import {
 } from "@/lib/api/mappers";
 
 async function fetchList<T>(path: string): Promise<T[]> {
-  const { response } = await backendFetch(path, { method: "GET" });
-  if (!response.ok) return [];
-  const body = await safeParseJson(response);
-  const unwrapped = unwrapEnvelope<unknown>(body);
-  return Array.isArray(unwrapped) ? (unwrapped as T[]) : [];
+  try {
+    const { response } = await backendFetch(path, {
+      method: "GET",
+      skipAuth: true,
+    });
+    if (!response.ok) return [];
+    const body = await safeParseJson(response);
+    const unwrapped = unwrapEnvelope<unknown>(body);
+    return Array.isArray(unwrapped) ? (unwrapped as T[]) : [];
+  } catch {
+    return [];
+  }
 }
 
 export async function GET() {
@@ -31,10 +38,9 @@ export async function GET() {
   if (!auth.ok) return auth.response;
 
   try {
-    const tokenOverride = auth.refreshedTokens?.accessToken;
     const [categoriesRes, productsRes] = await Promise.all([
-      backendFetch("/api/Category", { method: "GET", accessTokenOverride: tokenOverride }),
-      backendFetch("/api/Product", { method: "GET", accessTokenOverride: tokenOverride }),
+      backendFetch("/api/Category", { method: "GET", skipAuth: true }),
+      backendFetch("/api/Product", { method: "GET", skipAuth: true }),
     ]);
 
     const catBody = await safeParseJson(categoriesRes.response);
@@ -59,14 +65,23 @@ export async function GET() {
     const categoriesById = new Map(categories.map((c) => [c.id, c]));
     const slugById = deriveProductSlugs(productsList);
 
+    // Stay strictly under Cloudflare Workers' 50-subrequest limit per invocation:
+    // 3 base calls (admin-test, Category, Product) leave at most 46 subrequests.
+    const includeVariants = productsList.length <= 20;
+    const includeImages = productsList.length <= 44;
+
     const mapped = await runWithConcurrency(productsList, 6, async (product) => {
       const [variants, images] = await Promise.all([
-        fetchList<BackendProductVariant>(
-          `/api/ProductVariant/product/${encodeURIComponent(product.id)}`
-        ),
-        fetchList<unknown>(
-          `/api/ProductImage/product/${encodeURIComponent(product.id)}`
-        ),
+        includeVariants
+          ? fetchList<BackendProductVariant>(
+              `/api/ProductVariant/product/${encodeURIComponent(product.id)}`
+            )
+          : Promise.resolve<BackendProductVariant[]>([]),
+        includeImages
+          ? fetchList<unknown>(
+              `/api/ProductImage/product/${encodeURIComponent(product.id)}`
+            )
+          : Promise.resolve<unknown[]>([]),
       ]);
       const slug = slugById.get(product.id) ?? product.id;
       const baseMapped = mapBackendProduct(

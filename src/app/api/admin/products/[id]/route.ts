@@ -21,11 +21,18 @@ import {
 } from "@/lib/api/mappers";
 
 async function fetchList<T>(path: string): Promise<T[]> {
-  const { response } = await backendFetch(path, { method: "GET" });
-  if (!response.ok) return [];
-  const body = await safeParseJson(response);
-  const unwrapped = unwrapEnvelope<unknown>(body);
-  return Array.isArray(unwrapped) ? (unwrapped as T[]) : [];
+  try {
+    const { response } = await backendFetch(path, {
+      method: "GET",
+      skipAuth: true,
+    });
+    if (!response.ok) return [];
+    const body = await safeParseJson(response);
+    const unwrapped = unwrapEnvelope<unknown>(body);
+    return Array.isArray(unwrapped) ? (unwrapped as T[]) : [];
+  } catch {
+    return [];
+  }
 }
 
 export async function GET(
